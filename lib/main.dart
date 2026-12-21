@@ -164,8 +164,8 @@ class _BookPageState extends State<BookPage> {
     try {
       final vocal=await BookStorage.read(widget.book,widget.book.vocalFile);
       final plain=await BookStorage.read(widget.book,widget.book.plainFile);
-      final v=const CsvToListConverter(shouldParseNumbers:false).convert(vocal);
-      final p=const CsvToListConverter(shouldParseNumbers:false).convert(plain);
+      final v=const CsvToListConverter(shouldParseNumbers:false,eol:'\n').convert(vocal);
+      final p=const CsvToListConverter(shouldParseNumbers:false,eol:'\n').convert(plain);
       final plainById=<String,String>{for(final row in p) if(row.length>1) row[0].toString():row[1].toString()};
       final parsed=<Hadith>[];
       for(final row in v){if(row.length>=2){final id=row[0].toString();parsed.add(Hadith(id,row[1].toString(),row.length>2?row[2].toString():'',plainById[id]??row[1].toString()));}}
@@ -240,8 +240,8 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
   for(final b in books){
    try {
     if(!await BookStorage.isDownloaded(b))continue;
-    final p=const CsvToListConverter(shouldParseNumbers:false).convert(await BookStorage.read(b,b.plainFile));
-    final v=const CsvToListConverter(shouldParseNumbers:false).convert(await BookStorage.read(b,b.vocalFile));
+    final p=const CsvToListConverter(shouldParseNumbers:false,eol:'\n').convert(await BookStorage.read(b,b.plainFile));
+    final v=const CsvToListConverter(shouldParseNumbers:false,eol:'\n').convert(await BookStorage.read(b,b.vocalFile));
     final plain=<String,String>{for(final row in p) if(row.length>1) row[0].toString():row[1].toString()};
     for(final row in v){if(row.length<2)continue; final id=row[0].toString(); final txt=row[1].toString(); final s=plain[id]??txt; if(id==q||norm(s).contains(q)){results.add((book:b,hadith:Hadith(id,txt,row.length>2?row[2].toString():'',s))); if(results.length>=100)break;}}
    } catch (_) {}
@@ -268,8 +268,8 @@ class _FavoritesPageState extends State<FavoritesPage>{
   for(final id in ids){final parts=id.split(':');if(parts.length!=2)continue;final b=books.firstWhere((x)=>x.id==parts.first,orElse:()=>books.first);
    try{
     if(!await BookStorage.isDownloaded(b))continue;
-    final vocal=const CsvToListConverter(shouldParseNumbers:false).convert(await BookStorage.read(b,b.vocalFile));
-    final plain=const CsvToListConverter(shouldParseNumbers:false).convert(await BookStorage.read(b,b.plainFile));
+    final vocal=const CsvToListConverter(shouldParseNumbers:false,eol:'\n').convert(await BookStorage.read(b,b.vocalFile));
+    final plain=const CsvToListConverter(shouldParseNumbers:false,eol:'\n').convert(await BookStorage.read(b,b.plainFile));
     final pmap=<String,String>{for(final r in plain)if(r.length>1)r[0].toString():r[1].toString()};
     for(final r in vocal){if(r.length>=2&&r[0].toString()==parts[1]){found.add((book:b,hadith:Hadith(parts[1],r[1].toString(),r.length>2?r[2].toString():'',pmap[parts[1]]??r[1].toString())));break;}}
    }catch(_){}
