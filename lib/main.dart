@@ -41,16 +41,48 @@ class BookStorage {
  static Future<void> delete(HadithBook book) async {if(isBundled(book.id))return;final d=await bookDir(book.id);if(await d.exists())await d.delete(recursive:true);}
  static Future<void> download(HadithBook book,{required void Function(double) onProgress}) async {
   if(isBundled(book.id))return;
-  final d=await bookDir(book.id);final base='https://raw.githubusercontent.com/b7rany/hdethi/main/data/raw/${book.id}/';
+  final d=await bookDir(book.id);
+  final base='https://raw.githubusercontent.com/b7rany/hdethi/main/data/raw/${book.id}/';
   final names=[book.plainFile,book.vocalFile];
-  for(var i=0;i<names.length;i++){
-   final client=http.Client();
-   try {final response=await client.send(http.Request('GET',Uri.parse(base+names[i])));if(response.statusCode!=200)throw HttpException('HTTP ${response.statusCode}');
-    final total=response.contentLength??0;var received=0;final out=File('${d.path}/${names[i]}.part').openWrite();
-    try {await for(final chunk in response.stream){out.add(chunk);received+=chunk.length;if(total>0)onProgress((i+received/total)/names.length);}await out.flush();await out.close();await File('${d.path}/${names[i]}.part').rename('${d.path}/${names[i]}');}
-    catch(_){await out.close();final part=File('${d.path}/${names[i]}.part');if(await part.exists())await part.delete();rethrow;}
-   } finally {client.close();}
-  } onProgress(1);
+  try {
+   for(var i=0;i<names.length;i++){
+    final client=http.Client();
+    final target=File('${d.path}/${names[i]}');
+    final part=File('${d.path}/${names[i]}.part');
+    try {
+     if(await part.exists())await part.delete();
+     final request=http.Request('GET',Uri.parse(base+Uri.encodeComponent(names[i])));
+     request.headers['User-Agent']='Hadithi-Android';
+     final response=await client.send(request).timeout(const Duration(seconds:90));
+     if(response.statusCode!=200){await response.stream.drain<void>();throw HttpException('HTTP ${response.statusCode} for ${names[i]}');}
+     final total=response.contentLength??0;
+     if(total<=0)throw const HttpException('ملف التنزيل فارغ أو حجمه غير معروف');
+     var received=0;
+     final out=part.openWrite();
+     try {
+      await for(final chunk in response.stream.timeout(const Duration(seconds:120))){
+       out.add(chunk);received+=chunk.length;
+       onProgress((i+received/total)/names.length);
+      }
+      await out.flush();await out.close();
+      if(received!=total)throw HttpException('حجم الملف المستلم غير مطابق: ${names[i]}');
+      if(await target.exists())await target.delete();
+      await part.rename(target.path);
+     } catch(_){
+      await out.close();
+      if(await part.exists())await part.delete();
+      rethrow;
+     }
+    } finally {client.close();}
+   }
+   onProgress(1);
+  } catch(_){
+   for(final name in names){
+    final part=File('${d.path}/${name}.part');
+    if(await part.exists())await part.delete();
+   }
+   rethrow;
+  }
  }
 }
 
@@ -63,7 +95,7 @@ class HadithiApp extends StatefulWidget {
 }
 class _HadithiAppState extends State<HadithiApp>{
  @override void initState(){super.initState();SharedPreferences.getInstance().then((p){appThemeMode.value=p.getBool('dark_mode')==false?ThemeMode.light:ThemeMode.dark;readingFontSize.value=p.getDouble('reading_font_size')??21;});}
- @override Widget build(BuildContext context)=>ValueListenableBuilder<ThemeMode>(valueListenable:appThemeMode,builder:(context,mode,_)=>MaterialApp(debugShowCheckedModeBanner:false,title:'حديثي',locale:const Locale('ar'),theme:buildHadithiTheme(Brightness.light),darkTheme:buildHadithiTheme(Brightness.dark),themeMode:mode,home:const HomePage()));
+ @override Widget build(BuildContext context)=>ValueListenableBuilder<ThemeMode>(valueListenable:appThemeMode,builder:(context,mode,_)=>MaterialApp(debugShowCheckedModeBanner:false,title:'حديثي',locale:const Locale('ar'),theme:buildHadithiTheme(Brightness.light),darkTheme:buildHadithiTheme(Brightness.dark),themeMode:mode,supportedLocales:const [Locale('ar'),Locale('en')],builder:(context,child)=>Directionality(textDirection:Localizations.localeOf(context).languageCode=='ar'?TextDirection.rtl:TextDirection.ltr,child:child??const SizedBox.shrink()),home:const HomePage()));
 }
 
 class HomePage extends StatefulWidget {
@@ -77,10 +109,10 @@ class _HomePageState extends State<HomePage>{
   final q=search.text.trim();
   final visible=books.where((b)=>b.name.contains(q)||b.author.contains(q)).toList();
   return Scaffold(
-   appBar:AppBar(title:const Text('حديثي',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true,
-    actions:[IconButton(tooltip:'بحث في الأحاديث',icon:const Icon(Icons.manage_search),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GlobalSearchPage()))),IconButton(tooltip:'المفضلة',icon:const Icon(Icons.bookmark),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage()))),IconButton(tooltip:'الإعدادات',icon:const Icon(Icons.settings),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SettingsPage())))]),
+   appBar:AppBar(title:const Text('حديثي',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true,leadingWidth:104,
+    leading:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'المفضلة',icon:const Icon(Icons.bookmark),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage()))),IconButton(tooltip:'بحث في الأحاديث',icon:const Icon(Icons.manage_search),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GlobalSearchPage())))]),
+    actions:[IconButton(tooltip:'الإعدادات',icon:const Icon(Icons.settings),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SettingsPage()))),IconButton(tooltip:listMode?'عرض شبكي':'عرض قائمة',icon:Icon(listMode?Icons.grid_view:Icons.view_list),onPressed:()=>setState(()=>listMode=!listMode))]),
    body:Column(children:[
-    Container(padding:const EdgeInsets.fromLTRB(14,12,14,8),child:TextField(controller:search,onChanged:(_)=>setState((){}),textDirection:TextDirection.rtl,decoration:InputDecoration(hintText:'ابحث عن كتاب أو مؤلف أو حديث...',prefixIcon:const Icon(Icons.search),suffixIcon:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'بحث في نصوص الأحاديث',icon:const Icon(Icons.manage_search),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GlobalSearchPage()))),IconButton(tooltip:listMode?'عرض شبكي':'عرض قائمة',icon:Icon(listMode?Icons.grid_view:Icons.view_list),onPressed:()=>setState(()=>listMode=!listMode))]),filled:true,fillColor:Theme.of(context).cardTheme.color,border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none),contentPadding:const EdgeInsets.symmetric(vertical:14)))),
     Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(14,4,14,18),children:[
      Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF1E4938),Color(0xFF102A22)]),borderRadius:BorderRadius.circular(22),border:Border.all(color:const Color(0xFFB99755).withOpacity(.45))),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('السنة النبوية بين يديك',style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),SizedBox(height:8),Text('البخاري ومسلم مدمجان، وبقية الكتب تُنزّل لحفظها والقراءة دون اتصال.',style:TextStyle(color:Color(0xFFE0D2B5),height:1.6))])),
      const SizedBox(height:18),Row(children:[const Expanded(child:Text('كتب الحديث التسعة',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold))),Text('${visible.length} كتب',style:TextStyle(color:Theme.of(context).colorScheme.secondary))]),
