@@ -111,6 +111,8 @@ class _BookCard extends StatelessWidget {
         Text(book.name, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFF4EBD8))),
         const SizedBox(height: 5),
         Text(book.author, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFFB8C9BE))),
+        const SizedBox(height:6),
+        FutureBuilder<bool>(future:BookStorage.isDownloaded(book),builder:(context,s){final ready=s.data==true;final bundled=BookStorage.isBundled(book.id);return Row(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(bundled?Icons.offline_pin:ready?Icons.check_circle:Icons.download,size:13,color:bundled||ready?Colors.green:const Color(0xFFD8B66F)),const SizedBox(width:3),Flexible(child:Text(bundled?'مدمج':ready?'تم التنزيل':'تنزيل',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,color:Color(0xFFB8C9BE))))]);}),
       ])),
   ));
 }
