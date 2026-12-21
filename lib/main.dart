@@ -208,8 +208,8 @@ class _FavoritesPageState extends State<FavoritesPage>{
   final found=<({HadithBook book,Hadith hadith})>[];
   for(final id in ids){final parts=id.split(':');if(parts.length!=2)continue;final b=books.firstWhere((x)=>x.id==parts.first,orElse:()=>books.first);
    try{
-    final vocal=const CsvToListConverter(shouldParseNumbers:false).convert(await rootBundle.loadString('data/raw/\${b.id}/\${b.vocalFile}'));
-    final plain=const CsvToListConverter(shouldParseNumbers:false).convert(await rootBundle.loadString('data/raw/\${b.id}/\${b.plainFile}'));
+    final vocal=const CsvToListConverter(shouldParseNumbers:false).convert(await rootBundle.loadString('data/raw/${b.id}/${b.vocalFile}'));
+    final plain=const CsvToListConverter(shouldParseNumbers:false).convert(await rootBundle.loadString('data/raw/${b.id}/${b.plainFile}'));
     final pmap=<String,String>{for(final r in plain)if(r.length>1)r[0].toString():r[1].toString()};
     for(final r in vocal){if(r.length>=2&&r[0].toString()==parts[1]){found.add((book:b,hadith:Hadith(parts[1],r[1].toString(),r.length>2?r[2].toString():'',pmap[parts[1]]??r[1].toString())));break;}}
    }catch(_){}
