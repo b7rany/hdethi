@@ -1,3 +1,5 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:csv/csv.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -23,8 +25,8 @@ const books = <HadithBook>[
 ];
 
 class Hadith {
-  final String number, text, explanation;
-  const Hadith(this.number,this.text,[this.explanation='']);
+  final String number, text, explanation, searchText;
+  const Hadith(this.number,this.text,[this.explanation='', this.searchText='']);
 }
 
 class HadithiApp extends StatelessWidget {
@@ -56,16 +58,35 @@ class HomePage extends StatelessWidget {
       const SizedBox(height:22),
       const Text('كتب الحديث التسعة',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),
       const SizedBox(height:10),
-      ...books.map((b)=>Card(child:ListTile(contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:8),
-        leading:Container(width:48,height:48,decoration:BoxDecoration(color:const Color(0xFFB99755).withOpacity(.15),borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.menu_book,color:Color(0xFFD8B66F))),
-        title:Text(b.name,style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),
-        subtitle:Text(b.author,style:const TextStyle(color:Color(0xFFB8C9BE))),
-        trailing:const Icon(Icons.chevron_left,color:Color(0xFFD8B66F)),
-        onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookPage(book:b)))))),
+      ...[
+        for(var i=0;i<books.length;i+=2) Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Expanded(child:_BookCard(book:books[i])),
+          const SizedBox(width:10),
+          Expanded(child:i+1<books.length?_BookCard(book:books[i+1]):const SizedBox()),
+        ])
+      ],
       const SizedBox(height:14),
       const Center(child:Text('إعداد وبرمجة طارق البحراني',style:TextStyle(color:Color(0xFF82988C),fontSize:12))),
     ]),
   );
+}
+
+class _BookCard extends StatelessWidget {
+  final HadithBook book;
+  const _BookCard({required this.book});
+  @override
+  Widget build(BuildContext context) => Card(child: InkWell(
+    borderRadius: BorderRadius.circular(18),
+    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookPage(book: book))),
+    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 18),
+      child: Column(children: [
+        const Icon(Icons.menu_book_rounded, size: 34, color: Color(0xFFD8B66F)),
+        const SizedBox(height: 10),
+        Text(book.name, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFF4EBD8))),
+        const SizedBox(height: 5),
+        Text(book.author, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFFB8C9BE))),
+      ])),
+  ));
 }
 
 class BookPage extends StatefulWidget {
@@ -86,9 +107,9 @@ class _BookPageState extends State<BookPage> {
       final plain=await rootBundle.loadString(folder+widget.book.plainFile);
       final v=const CsvToListConverter(shouldParseNumbers:false).convert(vocal);
       final p=const CsvToListConverter(shouldParseNumbers:false).convert(plain);
-      final map=<String,String>{for(final row in p) if(row.length>1) row[0].toString():row[1].toString()};
+      final plainById=<String,String>{for(final row in p) if(row.length>1) row[0].toString():row[1].toString()};
       final parsed=<Hadith>[];
-      for(final row in v){if(row.length>=2){final id=row[0].toString();parsed.add(Hadith(id,row[1].toString(),row.length>2?row[2].toString():''));}}
+      for(final row in v){if(row.length>=2){final id=row[0].toString();parsed.add(Hadith(id,row[1].toString(),row.length>2?row[2].toString():'',plainById[id]??row[1].toString()));}}
       if(!mounted)return;
       setState(()=>items=parsed);
     } catch(_){if(mounted)setState(()=>failed=true);}
@@ -97,7 +118,7 @@ class _BookPageState extends State<BookPage> {
   String normalize(String s)=>s.replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'),'').replaceAll(RegExp(r'[^\u0621-\u064A0-9 ]'),'').replaceAll(RegExp(r'\s+'),' ').trim();
   @override Widget build(BuildContext context){
     final q=normalize(search.text);
-    final visible=q.isEmpty?items:items.where((h)=>normalize(h.text).contains(q)||h.number==q).toList();
+    final visible=q.isEmpty?items:items.where((h)=>normalize(h.searchText).contains(q)||h.number==q).toList();
     return Scaffold(appBar:AppBar(title:Text(widget.book.name)),body:Column(children:[
       Padding(padding:const EdgeInsets.all(12),child:TextField(controller:search,onChanged:(_)=>setState((){}),decoration:InputDecoration(hintText:'ابحث في أحاديث ${widget.book.name}',prefixIcon:const Icon(Icons.search),filled:true,fillColor:const Color(0xFF17362B),border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none)))),
       Expanded(child:loading?const Center(child:CircularProgressIndicator()):failed?const Center(child:Text('تعذر فتح بيانات هذا الكتاب.')):ListView.builder(itemCount:visible.length,itemBuilder:(context,index){final h=visible[index];return HadithTile(book:widget.book,hadith:h);})),
