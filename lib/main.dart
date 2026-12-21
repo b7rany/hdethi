@@ -1,6 +1,9 @@
 // ignore_for_file: deprecated_member_use
 
+import 'dart:io';
 import 'package:csv/csv.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -27,6 +30,28 @@ const books = <HadithBook>[
 class Hadith {
   final String number, text, explanation, searchText;
   const Hadith(this.number,this.text,[this.explanation='', this.searchText='']);
+}
+
+
+class BookStorage {
+ static bool isBundled(String id)=>id=='bukhari'||id=='muslim';
+ static Future<Directory> bookDir(String id) async {final root=await getApplicationDocumentsDirectory();final dir=Directory('${root.path}/hadithi_books/$id');if(!await dir.exists())await dir.create(recursive:true);return dir;}
+ static Future<bool> isDownloaded(HadithBook book) async {if(isBundled(book.id))return true;final d=await bookDir(book.id);return await File('${d.path}/${book.plainFile}').exists()&&await File('${d.path}/${book.vocalFile}').exists();}
+ static Future<String> read(HadithBook book,String filename) async {if(isBundled(book.id))return rootBundle.loadString('data/raw/${book.id}/$filename');final d=await bookDir(book.id);final file=File('${d.path}/$filename');if(!await file.exists())throw StateError('الكتاب غير منزّل');return file.readAsString();}
+ static Future<void> delete(HadithBook book) async {if(isBundled(book.id))return;final d=await bookDir(book.id);if(await d.exists())await d.delete(recursive:true);}
+ static Future<void> download(HadithBook book,{required void Function(double) onProgress}) async {
+  if(isBundled(book.id))return;
+  final d=await bookDir(book.id);final base='https://raw.githubusercontent.com/b7rany/hdethi/main/data/raw/${book.id}/';
+  final names=[book.plainFile,book.vocalFile];
+  for(var i=0;i<names.length;i++){
+   final client=http.Client();
+   try {final response=await client.send(http.Request('GET',Uri.parse(base+names[i])));if(response.statusCode!=200)throw HttpException('HTTP ${response.statusCode}');
+    final total=response.contentLength??0;var received=0;final out=File('${d.path}/${names[i]}.part').openWrite();
+    try {await for(final chunk in response.stream){out.add(chunk);received+=chunk.length;if(total>0)onProgress((i+received/total)/names.length);}await out.flush();await out.close();await File('${d.path}/${names[i]}.part').rename('${d.path}/${names[i]}');}
+    catch(_){await out.close();final part=File('${d.path}/${names[i]}.part');if(await part.exists())await part.delete();rethrow;}
+   } finally {client.close();}
+  } onProgress(1);
+ }
 }
 
 final ValueNotifier<ThemeMode> appThemeMode=ValueNotifier(ThemeMode.dark);
@@ -78,7 +103,7 @@ class _BookCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(child: InkWell(
     borderRadius: BorderRadius.circular(18),
-    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookPage(book: book))),
+    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookStorage.isBundled(book.id)?BookPage(book:book):DownloadBookPage(book:book))),
     child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 14),
       child: Column(children: [
         const Icon(Icons.menu_book_rounded, size: 34, color: Color(0xFFD8B66F)),
@@ -89,6 +114,30 @@ class _BookCard extends StatelessWidget {
       ])),
   ));
 }
+
+
+class DownloadBookPage extends StatefulWidget {
+ final HadithBook book;const DownloadBookPage({super.key,required this.book});
+ @override State<DownloadBookPage> createState()=>_DownloadBookPageState();
+}
+class _DownloadBookPageState extends State<DownloadBookPage>{
+ bool checking=true,downloading=false,downloaded=false;double progress=0;String? error;
+ @override void initState(){super.initState();check();}
+ Future<void> check() async {final ok=await BookStorage.isDownloaded(widget.book);if(mounted)setState(()=>{downloaded=ok,checking=false});}
+ Future<void> start() async {setState(()=>{downloading=true,error=null,progress=0});try{await BookStorage.download(widget.book,onProgress:(v){if(mounted)setState(()=>progress=v);});if(mounted)setState(()=>{downloaded=true,downloading=false});}catch(e){if(mounted)setState(()=>{downloading=false,error='تعذر إكمال التنزيل. تحقق من الاتصال وحاول مجددًا.'});}}
+ Future<void> remove() async {await BookStorage.delete(widget.book);if(mounted)setState(()=>downloaded=false);}
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.book.name)),body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440),child:Padding(padding:const EdgeInsets.all(22),child:Column(mainAxisSize:MainAxisSize.min,children:[
+  const Icon(Icons.menu_book_rounded,size:76,color:Color(0xFFD8B66F)),const SizedBox(height:16),Text(widget.book.name,style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:8),Text(widget.book.author),
+  const SizedBox(height:20),Text('حجم ملفات الكتاب: ${_bookSize(widget.book.id)} MB'),
+  const SizedBox(height:18),
+  if(checking)const CircularProgressIndicator()
+  else if(downloading)...[LinearProgressIndicator(value:progress),const SizedBox(height:10),Text('جارٍ التنزيل ${(progress*100).toStringAsFixed(0)}%')]
+  else if(downloaded)...[const Icon(Icons.check_circle,color:Colors.green,size:30),const Text('الكتاب محفوظ على جهازك ويمكن قراءته دون إنترنت.'),const SizedBox(height:12),FilledButton.icon(onPressed:()=>Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>BookPage(book:widget.book))),icon:const Icon(Icons.menu_book),label:const Text('فتح الكتاب')),TextButton(onPressed:remove,child:const Text('حذف النسخة المحفوظة'))]
+  else FilledButton.icon(onPressed:start,icon:const Icon(Icons.download),label:const Text('تنزيل الكتاب وحفظه دون إنترنت')),
+  if(error!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(error!,style:const TextStyle(color:Colors.red)))
+ ])))));
+}
+double _bookSize(String id)=>const {'abu_dawud':26.61,'tirmidhi':31.71,'nasai':12.07,'ibn_majah':10.14,'muwatta_malik':12.91,'musnad_ahmad':43.24,'darimi':4.47}[id]??0;
 
 class BookPage extends StatefulWidget {
   final HadithBook book; final String? initialHadithId;
@@ -104,8 +153,8 @@ class _BookPageState extends State<BookPage> {
   String get folder=>'data/raw/${widget.book.id}/';
   Future<void> load() async {
     try {
-      final vocal=await rootBundle.loadString(folder+widget.book.vocalFile);
-      final plain=await rootBundle.loadString(folder+widget.book.plainFile);
+      final vocal=await BookStorage.read(widget.book,widget.book.vocalFile);
+      final plain=await BookStorage.read(widget.book,widget.book.plainFile);
       final v=const CsvToListConverter(shouldParseNumbers:false).convert(vocal);
       final p=const CsvToListConverter(shouldParseNumbers:false).convert(plain);
       final plainById=<String,String>{for(final row in p) if(row.length>1) row[0].toString():row[1].toString()};
@@ -181,8 +230,9 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
   setState((){searching=true;searched=true;results.clear();});
   for(final b in books){
    try {
-    final p=const CsvToListConverter(shouldParseNumbers:false).convert(await rootBundle.loadString('data/raw/${b.id}/${b.plainFile}'));
-    final v=const CsvToListConverter(shouldParseNumbers:false).convert(await rootBundle.loadString('data/raw/${b.id}/${b.vocalFile}'));
+    if(!await BookStorage.isDownloaded(b))continue;
+    final p=const CsvToListConverter(shouldParseNumbers:false).convert(await BookStorage.read(b,b.plainFile));
+    final v=const CsvToListConverter(shouldParseNumbers:false).convert(await BookStorage.read(b,b.vocalFile));
     final plain=<String,String>{for(final row in p) if(row.length>1) row[0].toString():row[1].toString()};
     for(final row in v){if(row.length<2)continue; final id=row[0].toString(); final txt=row[1].toString(); final s=plain[id]??txt; if(id==q||norm(s).contains(q)){results.add((book:b,hadith:Hadith(id,txt,row.length>2?row[2].toString():'',s))); if(results.length>=100)break;}}
    } catch (_) {}
@@ -208,8 +258,9 @@ class _FavoritesPageState extends State<FavoritesPage>{
   final found=<({HadithBook book,Hadith hadith})>[];
   for(final id in ids){final parts=id.split(':');if(parts.length!=2)continue;final b=books.firstWhere((x)=>x.id==parts.first,orElse:()=>books.first);
    try{
-    final vocal=const CsvToListConverter(shouldParseNumbers:false).convert(await rootBundle.loadString('data/raw/${b.id}/${b.vocalFile}'));
-    final plain=const CsvToListConverter(shouldParseNumbers:false).convert(await rootBundle.loadString('data/raw/${b.id}/${b.plainFile}'));
+    if(!await BookStorage.isDownloaded(b))continue;
+    final vocal=const CsvToListConverter(shouldParseNumbers:false).convert(await BookStorage.read(b,b.vocalFile));
+    final plain=const CsvToListConverter(shouldParseNumbers:false).convert(await BookStorage.read(b,b.plainFile));
     final pmap=<String,String>{for(final r in plain)if(r.length>1)r[0].toString():r[1].toString()};
     for(final r in vocal){if(r.length>=2&&r[0].toString()==parts[1]){found.add((book:b,hadith:Hadith(parts[1],r[1].toString(),r.length>2?r[2].toString():'',pmap[parts[1]]??r[1].toString())));break;}}
    }catch(_){}
