@@ -59,10 +59,12 @@ class HomePage extends StatelessWidget {
       const Text('كتب الحديث التسعة',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),
       const SizedBox(height:10),
       ...[
-        for(var i=0;i<books.length;i+=2) Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        for(var i=0;i<books.length;i+=3) Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Expanded(child:_BookCard(book:books[i])),
-          const SizedBox(width:10),
+          const SizedBox(width:7),
           Expanded(child:i+1<books.length?_BookCard(book:books[i+1]):const SizedBox()),
+          const SizedBox(width:7),
+          Expanded(child:i+2<books.length?_BookCard(book:books[i+2]):const SizedBox()),
         ])
       ],
       const SizedBox(height:14),
@@ -78,7 +80,7 @@ class _BookCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(child: InkWell(
     borderRadius: BorderRadius.circular(18),
     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookPage(book: book))),
-    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 18),
+    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 14),
       child: Column(children: [
         const Icon(Icons.menu_book_rounded, size: 34, color: Color(0xFFD8B66F)),
         const SizedBox(height: 10),
