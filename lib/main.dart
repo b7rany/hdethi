@@ -201,7 +201,20 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
 }
 class FavoritesPage extends StatefulWidget {const FavoritesPage({super.key});@override State<FavoritesPage> createState()=>_FavoritesPageState();}
 class _FavoritesPageState extends State<FavoritesPage>{
-  List<String> ids=[];bool loading=true;
-  @override void initState(){super.initState();SharedPreferences.getInstance().then((p){if(mounted)setState(()=>ids=p.getStringList('favorites')??[]);setState(()=>loading=false);});}
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('الأحاديث المفضلة')),body:loading?const Center(child:CircularProgressIndicator()):ids.isEmpty?const Center(child:Text('لا توجد أحاديث محفوظة بعد.')):ListView(children:ids.map((id){final parts=id.split(':');final b=books.firstWhere((x)=>x.id==parts.first);return ListTile(title:Text(b.name),subtitle:Text('رقم الحديث ${parts.last}'));}).toList()));
+ List<({HadithBook book,Hadith hadith})> saved=[];bool loading=true;
+ @override void initState(){super.initState();loadSaved();}
+ Future<void> loadSaved() async {
+  final prefs=await SharedPreferences.getInstance();final ids=prefs.getStringList('favorites')??[];
+  final found=<({HadithBook book,Hadith hadith})>[];
+  for(final id in ids){final parts=id.split(':');if(parts.length!=2)continue;final b=books.firstWhere((x)=>x.id==parts.first,orElse:()=>books.first);
+   try{
+    final vocal=const CsvToListConverter(shouldParseNumbers:false).convert(await rootBundle.loadString('data/raw/\${b.id}/\${b.vocalFile}'));
+    final plain=const CsvToListConverter(shouldParseNumbers:false).convert(await rootBundle.loadString('data/raw/\${b.id}/\${b.plainFile}'));
+    final pmap=<String,String>{for(final r in plain)if(r.length>1)r[0].toString():r[1].toString()};
+    for(final r in vocal){if(r.length>=2&&r[0].toString()==parts[1]){found.add((book:b,hadith:Hadith(parts[1],r[1].toString(),r.length>2?r[2].toString():'',pmap[parts[1]]??r[1].toString())));break;}}
+   }catch(_){}
+  }
+  if(mounted)setState(()=>{saved=found,loading=false});
+ }
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('الأحاديث المفضلة')),body:loading?const Center(child:CircularProgressIndicator()):saved.isEmpty?const Center(child:Text('لا توجد أحاديث محفوظة بعد.')):ListView(children:saved.map((x)=>HadithTile(book:x.book,hadith:x.hadith)).toList()));
 }
