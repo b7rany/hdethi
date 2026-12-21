@@ -49,6 +49,7 @@ jobs:
           # Keep a standard bitmap launcher icon; do not synthesize or redraw artwork.
           manifest = Path("android/app/src/main/AndroidManifest.xml")
 
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
           tree = ET.parse(manifest)
           root = tree.getroot()
           android = "{http://schemas.android.com/apk/res/android}"
@@ -73,14 +74,6 @@ jobs:
         run: flutter analyze
       - name: Test
         run: flutter test
-      - name: Inspect Android embedding configuration
-        run: |
-          echo "Manifest:"
-          cat android/app/src/main/AndroidManifest.xml
-          echo "Legacy embedding references:"
-          grep -R -n -E 'io\\.flutter\\.app|flutterEmbedding' android || true
-          echo "Main activity:"
-          find android/app/src/main -type f \\( -name '*Activity.kt' -o -name '*Activity.java' \\) -print -exec sed -n '1,100p' {} \\;
       - name: Build release APK
         run: flutter build apk --release
       - name: Upload APK
