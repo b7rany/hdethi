@@ -214,7 +214,7 @@ class _FavoritesPageState extends State<FavoritesPage>{
     for(final r in vocal){if(r.length>=2&&r[0].toString()==parts[1]){found.add((book:b,hadith:Hadith(parts[1],r[1].toString(),r.length>2?r[2].toString():'',pmap[parts[1]]??r[1].toString())));break;}}
    }catch(_){}
   }
-  if(mounted)setState(()=>{saved=found,loading=false});
+  if(mounted)setState(() { saved=found; loading=false; });
  }
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('الأحاديث المفضلة')),body:loading?const Center(child:CircularProgressIndicator()):saved.isEmpty?const Center(child:Text('لا توجد أحاديث محفوظة بعد.')):ListView(children:saved.map((x)=>HadithTile(book:x.book,hadith:x.hadith)).toList()));
 }
