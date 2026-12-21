@@ -31,36 +31,13 @@ jobs:
           from PIL import Image
           from pathlib import Path
           import xml.etree.ElementTree as ET
-          from PIL import ImageDraw
-          source = Image.new("RGBA", (1024, 1024), "#0D211B")
-          draw = ImageDraw.Draw(source)
-          gold = "#D9B45F"
-          bright = "#F3D98C"
-          # Subtle inset frame and mosque arch.
-          draw.rounded_rectangle((42, 42, 982, 982), radius=190, outline="#174A37", width=24)
-          draw.arc((170, 105, 854, 790), 180, 360, fill=gold, width=34)
-          draw.line((170, 447, 170, 650), fill=gold, width=34)
-          draw.line((854, 447, 854, 650), fill=gold, width=34)
-          # Crescent and central dome.
-          draw.ellipse((474, 215, 550, 291), fill=bright)
-          draw.ellipse((500, 198, 566, 272), fill="#0D211B")
-          draw.polygon([(365, 575), (365, 492), (512, 390), (659, 492), (659, 575)], fill=gold)
-          draw.rectangle((390, 555, 634, 620), fill=gold)
-          # Minarets.
-          for x in (285, 739):
-              draw.rectangle((x-20, 420, x+20, 600), fill=gold)
-              draw.polygon([(x-30, 420), (x, 360), (x+30, 420)], fill=bright)
-              draw.rectangle((x-34, 470, x+34, 490), fill=bright)
-          # Open book with gold cover, ivory pages and ruled lines.
-          draw.polygon([(110, 615), (500, 650), (512, 900), (125, 840)], fill="#A66B22", outline=bright)
-          draw.polygon([(914, 615), (524, 650), (512, 900), (899, 840)], fill="#A66B22", outline=bright)
-          draw.polygon([(132, 635), (497, 672), (505, 860), (155, 805)], fill="#FFF0C9")
-          draw.polygon([(892, 635), (527, 672), (519, 860), (869, 805)], fill="#FFF0C9")
-          draw.line((512, 666, 512, 870), fill=gold, width=12)
-          for y in (700, 738, 776):
-              draw.line((205, y, 445, y+24), fill="#C79A42", width=8)
-              draw.line((579, y+24, 819, y), fill="#C79A42", width=8)
-          draw.polygon([(105, 835), (512, 910), (919, 835), (512, 970)], fill="#8B551A", outline=bright)
+          # Use the repository's existing approved app icon unchanged.
+          source_path = Path("assets/app_icon.png")
+          if not source_path.is_file():
+              raise SystemExit("Missing approved icon: assets/app_icon.png")
+          source = Image.open(source_path).convert("RGBA")
+          if source.width != source.height:
+              raise SystemExit("The approved app icon must be square.")
           res = Path("android/app/src/main/res")
           sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
           for density, size in sizes.items():
@@ -69,28 +46,21 @@ jobs:
               icon = source.resize((size, size), Image.Resampling.LANCZOS)
               icon.save(folder / "ic_launcher.png", format="PNG", optimize=True)
               icon.save(folder / "ic_launcher_round.png", format="PNG", optimize=True)
-          adaptive = res / "mipmap-anydpi-v26"
-          adaptive.mkdir(parents=True, exist_ok=True)
-          (adaptive / "ic_launcher.xml").write_text(
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
-              '  <background android:drawable="@color/ic_launcher_background"/>\n'
-              '  <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
-              '</adaptive-icon>\n', encoding="utf-8")
-          (adaptive / "ic_launcher_round.xml").write_text(
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
-              '  <background android:drawable="@color/ic_launcher_background"/>\n'
-              '  <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
-              '</adaptive-icon>\n', encoding="utf-8")
-          colors = res / "values"
-          colors.mkdir(parents=True, exist_ok=True)
-          (colors / "ic_launcher_background.xml").write_text(
-              '<resources><color name="ic_launcher_background">#0D211B</color></resources>', encoding="utf-8")
-          for density, size in sizes.items():
-              folder = res / f"mipmap-{density}"
-              source.resize((size, size), Image.Resampling.LANCZOS).save(folder / "ic_launcher_foreground.png", optimize=True)
+          # Keep a standard bitmap launcher icon; do not synthesize or redraw artwork.
           manifest = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          if not any(node.tag == "uses-permission" and node.get(android+"name") == "android.permission.INTERNET" for node in root):
+              permission = ET.Element("uses-permission")
+              permission.set(android+"name", "android.permission.INTERNET")
+              root.insert(0, permission)
+          app = root.find("application")
+          if app is not None:
+              app.set(android+"label", "حديثي")
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          PY
+
           tree = ET.parse(manifest)
           root = tree.getroot()
           android = "{http://schemas.android.com/apk/res/android}"
