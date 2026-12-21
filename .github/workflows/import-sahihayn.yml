@@ -1,5 +1,5 @@
-name: Import Sahih al-Bukhari and Sahih Muslim
-# Imports source CSVs after validating UTF-8 and row counts.
+name: Import all nine Hadith books
+# Downloads the complete upstream CSV datasets, validates them, and commits them for offline app use.
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  import-sahihayn:
+  import-nine-books:
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
@@ -28,28 +28,50 @@ jobs:
           mkdir -p /tmp/upstream
           tar -xzf /tmp/open-hadith-data.tar.gz -C /tmp/upstream --strip-components=1
 
-      - name: Import the two books and preserve source license
+      - name: Import all nine books and preserve source license
         run: |
           set -euo pipefail
-          mkdir -p data/raw/bukhari data/raw/muslim
-          cp /tmp/upstream/Sahih_Al-Bukhari/*.csv data/raw/bukhari/
-          cp /tmp/upstream/Sahih_Muslim/*.csv data/raw/muslim/
+          declare -A folders=(
+            [Sahih_Al-Bukhari]=bukhari
+            [Sahih_Muslim]=muslim
+            [Sunan_Abu-Dawud]=abu_dawud
+            [Sunan_Al-Tirmidhi]=tirmidhi
+            [Sunan_Al-Nasai]=nasai
+            [Sunan_Ibn-Maja]=ibn_majah
+            [Maliks_Muwataa]=muwatta_malik
+            [Musnad_Ahmad_Ibn-Hanbal]=musnad_ahmad
+            [Sunan_Al-Darimi]=darimi
+          )
+          for source in "${!folders[@]}"; do
+            target="data/raw/${folders[$source]}"
+            mkdir -p "$target"
+            cp "/tmp/upstream/$source/"*.csv "$target/"
+          done
           cp /tmp/upstream/LICENSE LICENSE-Open-Hadith-Data
 
-      - name: Validate CSV files and report record counts
+      - name: Validate every CSV and report per-book sizes and row counts
         run: |
           set -euo pipefail
           python - <<'PY'
-          import csv, pathlib, sys
+          import csv, pathlib
           books = {
-              "صحيح البخاري": pathlib.Path("data/raw/bukhari"),
-              "صحيح مسلم": pathlib.Path("data/raw/muslim"),
+              "صحيح البخاري": "bukhari",
+              "صحيح مسلم": "muslim",
+              "سنن أبي داود": "abu_dawud",
+              "جامع الترمذي": "tirmidhi",
+              "سنن النسائي": "nasai",
+              "سنن ابن ماجه": "ibn_majah",
+              "موطأ الإمام مالك": "muwatta_malik",
+              "مسند أحمد": "musnad_ahmad",
+              "سنن الدارمي": "darimi",
           }
-          total = 0
-          for name, folder in books.items():
+          total_bytes = total_rows = 0
+          for name, folder_name in books.items():
+              folder = pathlib.Path("data/raw") / folder_name
               files = sorted(folder.glob("*.csv"))
               if len(files) != 2:
                   raise SystemExit(f"{name}: expected 2 CSV files, found {len(files)}")
+              book_bytes = book_rows = 0
               for path in files:
                   count = 0
                   with path.open("r", encoding="utf-8-sig", newline="") as stream:
@@ -58,9 +80,14 @@ jobs:
                               count += 1
                   if count == 0:
                       raise SystemExit(f"Empty CSV: {path}")
-                  total += count
-                  print(f"{name} | {path.name} | {count} rows | {path.stat().st_size} bytes")
-          print(f"TOTAL_ROWS_ACROSS_SOURCE_FILES={total}")
+                  size = path.stat().st_size
+                  book_bytes += size
+                  book_rows += count
+                  print(f"{path}: {count} rows, {size} bytes")
+              total_bytes += book_bytes
+              total_rows += book_rows
+              print(f"BOOK_TOTAL | {name} | {book_rows} rows | {book_bytes} bytes")
+          print(f"ALL_BOOKS_TOTAL | {total_rows} rows | {total_bytes} bytes")
           PY
 
       - name: Commit imported source data
@@ -68,10 +95,10 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/raw/bukhari data/raw/muslim LICENSE-Open-Hadith-Data
+          git add data/raw LICENSE-Open-Hadith-Data
           if git diff --cached --quiet; then
             echo "No source changes to commit."
           else
-            git commit -m "Import complete source CSVs for Bukhari and Muslim"
+            git commit -m "Import complete source data for all nine Hadith books"
             git push
           fi
