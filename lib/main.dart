@@ -76,7 +76,7 @@ class HomePage extends StatelessWidget {
       Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF1E4938),Color(0xFF102A22)]),borderRadius:BorderRadius.circular(22),border:Border.all(color:const Color(0xFFB99755).withOpacity(.45))),
         child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('السنة النبوية بين يديك',style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),
-          SizedBox(height:8),Text('تسعة من أمهات كتب الحديث، قراءة وبحث دون اتصال بالإنترنت.',style:TextStyle(color:Color(0xFFE0D2B5),height:1.6)),
+          SizedBox(height:8),Text('البخاري ومسلم مدمجان، وبقية الكتب تُنزّل لحفظها والقراءة دون اتصال.',style:TextStyle(color:Color(0xFFE0D2B5),height:1.6)),
         ])),
       const SizedBox(height:22),
       const Text('كتب الحديث التسعة',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),
@@ -123,9 +123,9 @@ class DownloadBookPage extends StatefulWidget {
 class _DownloadBookPageState extends State<DownloadBookPage>{
  bool checking=true,downloading=false,downloaded=false;double progress=0;String? error;
  @override void initState(){super.initState();check();}
- Future<void> check() async {final ok=await BookStorage.isDownloaded(widget.book);if(mounted)setState(()=>{downloaded=ok,checking=false});}
- Future<void> start() async {setState(()=>{downloading=true,error=null,progress=0});try{await BookStorage.download(widget.book,onProgress:(v){if(mounted)setState(()=>progress=v);});if(mounted)setState(()=>{downloaded=true,downloading=false});}catch(e){if(mounted)setState(()=>{downloading=false,error='تعذر إكمال التنزيل. تحقق من الاتصال وحاول مجددًا.'});}}
- Future<void> remove() async {await BookStorage.delete(widget.book);if(mounted)setState(()=>downloaded=false);}
+ Future<void> check() async {final ok=await BookStorage.isDownloaded(widget.book);if(mounted)setState(() { downloaded=ok; checking=false; });}
+ Future<void> start() async {setState(() { downloading=true; error=null; progress=0; });try{await BookStorage.download(widget.book,onProgress:(v){if(mounted)setState(() { progress=v; });});if(mounted)setState(() { downloaded=true; downloading=false; });}catch(e){if(mounted)setState(() { downloading=false; error='تعذر إكمال التنزيل. تحقق من الاتصال وحاول مجددًا.'; });}}
+ Future<void> remove() async {await BookStorage.delete(widget.book);if(mounted)setState(() { downloaded=false; });}
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.book.name)),body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440),child:Padding(padding:const EdgeInsets.all(22),child:Column(mainAxisSize:MainAxisSize.min,children:[
   const Icon(Icons.menu_book_rounded,size:76,color:Color(0xFFD8B66F)),const SizedBox(height:16),Text(widget.book.name,style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:8),Text(widget.book.author),
   const SizedBox(height:20),Text('حجم ملفات الكتاب: ${_bookSize(widget.book.id)} MB'),
@@ -211,7 +211,7 @@ class SettingsPage extends StatelessWidget {
   ValueListenableBuilder<ThemeMode>(valueListenable:appThemeMode,builder:(context,mode,_)=>SwitchListTile(title:const Text('الوضع الليلي'),subtitle:const Text('التبديل بين المظهر الداكن والنهاري'),value:mode==ThemeMode.dark,onChanged:saveMode)),
   const Divider(),const ListTile(title:Text('حجم خط القراءة'),subtitle:Text('تحكم بحجم نص الحديث والشرح')),
   ValueListenableBuilder<double>(valueListenable:readingFontSize,builder:(context,size,_)=>Column(children:[Slider(min:16,max:32,divisions:8,value:size,onChanged:saveFont),Text('معاينة حجم الخط',style:TextStyle(fontSize:size))])),
-  const Divider(),const ListTile(leading:Icon(Icons.offline_pin),title:Text('العمل دون إنترنت'),subtitle:Text('بيانات الكتب التسعة مضمّنة ضمن التطبيق بعد تثبيته.')),
+  const Divider(),const ListTile(leading:Icon(Icons.offline_pin),title:Text('العمل دون إنترنت'),subtitle:Text('البخاري ومسلم مدمجان. نزّل بقية الكتب مرة واحدة لحفظها على جهازك.')),
   const ListTile(leading:Icon(Icons.info_outline),title:Text('مصدر البيانات'),subtitle:Text('Open-Hadith-Data مع الاحتفاظ بنسبة المصدر والترخيص.')),
  ]));
 }
