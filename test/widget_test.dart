@@ -10,9 +10,16 @@ void main() {
     expect(books.last.name, 'سنن الدارمي');
   });
 
-  testWidgets('home screen displays all nine book titles', (tester) async {
+  testWidgets('home screen can scroll through all nine book titles', (tester) async {
     await tester.pumpWidget(const HadithiApp());
+    final scrollable = find.byType(Scrollable).first;
     for (final book in books) {
+      await tester.scrollUntilVisible(
+        find.text(book.name),
+        250,
+        scrollable: scrollable,
+        maxScrolls: 20,
+      );
       expect(find.text(book.name), findsOneWidget);
     }
   });
