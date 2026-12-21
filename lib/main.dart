@@ -37,12 +37,12 @@ class BookStorage {
  static bool isBundled(String id)=>id=='bukhari'||id=='muslim';
  static Future<Directory> bookDir(String id) async {final root=await getApplicationDocumentsDirectory();final dir=Directory('${root.path}/hadithi_books/$id');if(!await dir.exists())await dir.create(recursive:true);return dir;}
  static Future<bool> isDownloaded(HadithBook book) async {if(isBundled(book.id))return true;final d=await bookDir(book.id);return await File('${d.path}/${book.plainFile}').exists()&&await File('${d.path}/${book.vocalFile}').exists();}
- static Future<String> read(HadithBook book,String filename) async {if(isBundled(book.id))return rootBundle.loadString('data/raw/$book.id/$filename');final d=await bookDir(book.id);final file=File('${d.path}/$filename');if(!await file.exists())throw StateError('الكتاب غير منزّل');return file.readAsString();}
+ static Future<String> read(HadithBook book,String filename) async {if(isBundled(book.id))return rootBundle.loadString('data/raw/${book.id}/$filename');final d=await bookDir(book.id);final file=File('${d.path}/$filename');if(!await file.exists())throw StateError('الكتاب غير منزّل');return file.readAsString();}
  static Future<void> delete(HadithBook book) async {if(isBundled(book.id))return;final d=await bookDir(book.id);if(await d.exists())await d.delete(recursive:true);}
  static Future<void> download(HadithBook book,{required void Function(double) onProgress}) async {
   if(isBundled(book.id))return;
   final d=await bookDir(book.id);
-  final base='https://raw.githubusercontent.com/b7rany/hdethi/main/data/raw/$book.id/';
+  final base='https://raw.githubusercontent.com/b7rany/hdethi/main/data/raw/${book.id}/';
   final names=[book.plainFile,book.vocalFile];
   try {
    for(var i=0;i<names.length;i++){
@@ -78,7 +78,7 @@ class BookStorage {
    onProgress(1);
   } catch(_){
    for(final name in names){
-    final part=File('${d.path}/${name}.part');
+    final part=File('${d.path}/$name.part');
     if(await part.exists())await part.delete();
    }
    rethrow;
