@@ -48,7 +48,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar:AppBar(title:const Text('حديثي',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true,
-      actions:[IconButton(tooltip:'المفضلة',icon:const Icon(Icons.bookmark),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage())))]),
+      actions:[IconButton(tooltip:'بحث شامل',icon:const Icon(Icons.search),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GlobalSearchPage()))),IconButton(tooltip:'المفضلة',icon:const Icon(Icons.bookmark),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage())))]),
     body:ListView(padding:const EdgeInsets.all(16),children:[
       Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF1E4938),Color(0xFF102A22)]),borderRadius:BorderRadius.circular(22),border:Border.all(color:const Color(0xFFB99755).withOpacity(.45))),
         child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -154,6 +154,38 @@ class HadithPage extends StatelessWidget {
   ]));
 }
 
+class GlobalSearchPage extends StatefulWidget {
+ const GlobalSearchPage({super.key});
+ @override State<GlobalSearchPage> createState()=>_GlobalSearchPageState();
+}
+class _GlobalSearchPageState extends State<GlobalSearchPage> {
+ final controller=TextEditingController();
+ final results=<({HadithBook book,Hadith hadith})>[];
+ bool searching=false,searched=false;
+ String norm(String s)=>s.replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'),'').replaceAll(RegExp(r'\s+'),' ').trim();
+ Future<void> searchAll() async {
+  final q=norm(controller.text); if(q.isEmpty)return;
+  setState((){searching=true;searched=true;results.clear();});
+  for(final b in books){
+   try {
+    final p=const CsvToListConverter(shouldParseNumbers:false).convert(await rootBundle.loadString('data/raw/${b.id}/${b.plainFile}'));
+    final v=const CsvToListConverter(shouldParseNumbers:false).convert(await rootBundle.loadString('data/raw/${b.id}/${b.vocalFile}'));
+    final plain=<String,String>{for(final row in p) if(row.length>1) row[0].toString():row[1].toString()};
+    for(final row in v){if(row.length<2)continue; final id=row[0].toString(); final txt=row[1].toString(); final s=plain[id]??txt; if(id==q||norm(s).contains(q)){results.add((book:b,hadith:Hadith(id,txt,row.length>2?row[2].toString():'',s))); if(results.length>=100)break;}}
+   } catch (_) {}
+   if(results.length>=100)break;
+   if(mounted)setState((){});
+  }
+  if(mounted)setState(()=>searching=false);
+ }
+ @override void dispose(){controller.dispose();super.dispose();}
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('البحث في الكتب التسعة')),body:Column(children:[
+  Padding(padding:const EdgeInsets.all(12),child:TextField(controller:controller,onSubmitted:(_)=>searchAll(),decoration:InputDecoration(hintText:'ابحث بكلمة أو رقم حديث',prefixIcon:const Icon(Icons.search),suffixIcon:IconButton(icon:const Icon(Icons.arrow_forward),onPressed:searchAll),border:OutlineInputBorder(borderRadius:BorderRadius.circular(14))))),
+  if(searching)const LinearProgressIndicator(),
+  Expanded(child:!searched?const Center(child:Text('اكتب كلمة أو رقمًا للبحث في الكتب التسعة.')):searching&&results.isEmpty?const Center(child:Text('جارٍ البحث...')):results.isEmpty?const Center(child:Text('لا توجد نتائج.')):ListView(children:results.map((r)=>HadithTile(book:r.book,hadith:r.hadith)).toList())),
+  if(results.length>=100)const Padding(padding:EdgeInsets.all(8),child:Text('أول 100 نتيجة'))
+ ]));
+}
 class FavoritesPage extends StatefulWidget {const FavoritesPage({super.key});@override State<FavoritesPage> createState()=>_FavoritesPageState();}
 class _FavoritesPageState extends State<FavoritesPage>{
   List<String> ids=[];bool loading=true;
