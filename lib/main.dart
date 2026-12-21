@@ -1,0 +1,139 @@
+import 'package:csv/csv.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() => runApp(const HadithiApp());
+
+class HadithBook {
+  final String id, name, author, plainFile, vocalFile;
+  const HadithBook(this.id, this.name, this.author, this.plainFile, this.vocalFile);
+}
+
+const books = <HadithBook>[
+  HadithBook('bukhari','صحيح البخاري','الإمام محمد بن إسماعيل البخاري','sahih_al-bukhari_ahadith.utf8.csv','sahih_al-bukhari_ahadith_mushakkala_mufassala.utf8.csv'),
+  HadithBook('muslim','صحيح مسلم','الإمام مسلم بن الحجاج','sahih_muslim_ahadith.utf8.csv','sahih_muslim_ahadith_mushakkala_mufassala.utf8.csv'),
+  HadithBook('abu_dawud','سنن أبي داود','الإمام أبو داود السجستاني','sunan_abu-dawud_ahadith.utf8.csv','sunan_abu-dawud_ahadith_mushakkala_mufassala.utf8.csv'),
+  HadithBook('tirmidhi','جامع الترمذي','الإمام محمد بن عيسى الترمذي','sunan_al-tirmidhi_ahadith.utf8.csv','sunan_al-tirmidhi_ahadith_mushakkala_mufassala.utf8.csv'),
+  HadithBook('nasai','سنن النسائي','الإمام أحمد بن شعيب النسائي','sunan_al-nasai_ahadith.utf8.csv','sunan_al-nasai_ahadith_mushakkala_mufassala.utf8.csv'),
+  HadithBook('ibn_majah','سنن ابن ماجه','الإمام محمد بن يزيد ابن ماجه','sunan_ibn-maja_ahadith.utf8.csv','sunan_ibn-maja_ahadith_mushakkala_mufassala.utf8.csv'),
+  HadithBook('muwatta_malik','موطأ الإمام مالك','الإمام مالك بن أنس','maliks_muwataa_ahadith.utf8.csv','maliks_muwataa_ahadith_mushakkala_mufassala.utf8.csv'),
+  HadithBook('musnad_ahmad','مسند الإمام أحمد','الإمام أحمد بن حنبل','musnad_ahmad_ibn-hanbal_ahadith.utf8.csv','musnad_ahmad_ibn-hanbal_ahadith_mushakkala.utf8.csv'),
+  HadithBook('darimi','سنن الدارمي','الإمام عبد الله الدارمي','sunan_al-darimi_ahadith.utf8.csv','sunan_al-darimi_ahadith_mushakkala_mufassala.utf8.csv'),
+];
+
+class Hadith {
+  final String number, text, explanation;
+  const Hadith(this.number,this.text,[this.explanation='']);
+}
+
+class HadithiApp extends StatelessWidget {
+  const HadithiApp({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner:false, title:'حديثي', locale:const Locale('ar'),
+    theme:ThemeData(useMaterial3:true, brightness:Brightness.dark, scaffoldBackgroundColor:const Color(0xFF0D211B),
+      colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFFC9A45C),brightness:Brightness.dark),
+      appBarTheme:const AppBarTheme(backgroundColor:Color(0xFF102A22),foregroundColor:Color(0xFFF4EBD8)),
+      cardTheme:CardThemeData(color:const Color(0xFF17362B),elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18))),
+      fontFamily:'sans-serif'),
+    home:const HomePage(),
+  );
+}
+
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar:AppBar(title:const Text('حديثي',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true,
+      actions:[IconButton(tooltip:'المفضلة',icon:const Icon(Icons.bookmark),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage())))]),
+    body:ListView(padding:const EdgeInsets.all(16),children:[
+      Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF1E4938),Color(0xFF102A22)]),borderRadius:BorderRadius.circular(22),border:Border.all(color:const Color(0xFFB99755).withOpacity(.45))),
+        child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text('السنة النبوية بين يديك',style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),
+          SizedBox(height:8),Text('تسعة من أمهات كتب الحديث، قراءة وبحث دون اتصال بالإنترنت.',style:TextStyle(color:Color(0xFFE0D2B5),height:1.6)),
+        ])),
+      const SizedBox(height:22),
+      const Text('كتب الحديث التسعة',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),
+      const SizedBox(height:10),
+      ...books.map((b)=>Card(child:ListTile(contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:8),
+        leading:Container(width:48,height:48,decoration:BoxDecoration(color:const Color(0xFFB99755).withOpacity(.15),borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.menu_book,color:Color(0xFFD8B66F))),
+        title:Text(b.name,style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),
+        subtitle:Text(b.author,style:const TextStyle(color:Color(0xFFB8C9BE))),
+        trailing:const Icon(Icons.chevron_left,color:Color(0xFFD8B66F)),
+        onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookPage(book:b)))))),
+      const SizedBox(height:14),
+      const Center(child:Text('إعداد وبرمجة طارق البحراني',style:TextStyle(color:Color(0xFF82988C),fontSize:12))),
+    ]),
+  );
+}
+
+class BookPage extends StatefulWidget {
+  final HadithBook book;
+  const BookPage({super.key,required this.book});
+  @override State<BookPage> createState()=>_BookPageState();
+}
+class _BookPageState extends State<BookPage> {
+  final search=TextEditingController();
+  List<Hadith> items=[];
+  bool loading=true, failed=false;
+  @override void initState(){super.initState();load();}
+  @override void dispose(){search.dispose();super.dispose();}
+  String get folder=>'data/raw/${widget.book.id}/';
+  Future<void> load() async {
+    try {
+      final vocal=await rootBundle.loadString(folder+widget.book.vocalFile);
+      final plain=await rootBundle.loadString(folder+widget.book.plainFile);
+      final v=const CsvToListConverter(shouldParseNumbers:false).convert(vocal);
+      final p=const CsvToListConverter(shouldParseNumbers:false).convert(plain);
+      final map=<String,String>{for(final row in p) if(row.length>1) row[0].toString():row[1].toString()};
+      final parsed=<Hadith>[];
+      for(final row in v){if(row.length>=2){final id=row[0].toString();parsed.add(Hadith(id,row[1].toString(),row.length>2?row[2].toString():''));}}
+      if(!mounted)return;
+      setState(()=>items=parsed);
+    } catch(_){if(mounted)setState(()=>failed=true);}
+    if(mounted)setState(()=>loading=false);
+  }
+  String normalize(String s)=>s.replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'),'').replaceAll(RegExp(r'[^\u0621-\u064A0-9 ]'),'').replaceAll(RegExp(r'\s+'),' ').trim();
+  @override Widget build(BuildContext context){
+    final q=normalize(search.text);
+    final visible=q.isEmpty?items:items.where((h)=>normalize(h.text).contains(q)||h.number==q).toList();
+    return Scaffold(appBar:AppBar(title:Text(widget.book.name)),body:Column(children:[
+      Padding(padding:const EdgeInsets.all(12),child:TextField(controller:search,onChanged:(_)=>setState((){}),decoration:InputDecoration(hintText:'ابحث في أحاديث ${widget.book.name}',prefixIcon:const Icon(Icons.search),filled:true,fillColor:const Color(0xFF17362B),border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none)))),
+      Expanded(child:loading?const Center(child:CircularProgressIndicator()):failed?const Center(child:Text('تعذر فتح بيانات هذا الكتاب.')):ListView.builder(itemCount:visible.length,itemBuilder:(context,index){final h=visible[index];return HadithTile(book:widget.book,hadith:h);})),
+      if(!loading&&!failed)Padding(padding:const EdgeInsets.all(8),child:Text('${visible.length} حديث',style:const TextStyle(color:Color(0xFFB8C9BE)))),
+    ]));
+  }
+}
+
+class HadithTile extends StatelessWidget {
+  final HadithBook book; final Hadith hadith;
+  const HadithTile({super.key,required this.book,required this.hadith});
+  @override Widget build(BuildContext context)=>Card(margin:const EdgeInsets.fromLTRB(12,4,12,8),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>HadithPage(book:book,hadith:hadith))),child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Row(children:[Text('حديث رقم ${hadith.number}',style:const TextStyle(color:Color(0xFFD8B66F),fontWeight:FontWeight.bold)),const Spacer(),const Icon(Icons.open_in_new,size:16,color:Color(0xFFB8C9BE))]),
+    const SizedBox(height:10),Text(hadith.text,maxLines:4,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:17,height:1.9,color:Color(0xFFF4EBD8))),
+  ]))));
+}
+
+class HadithPage extends StatelessWidget {
+  final HadithBook book; final Hadith hadith;
+  const HadithPage({super.key,required this.book,required this.hadith});
+  Future<void> toggleFavorite(BuildContext context) async {
+    final prefs=await SharedPreferences.getInstance();final key='favorites';final values=prefs.getStringList(key)??[];final id='${book.id}:${hadith.number}';
+    if(values.contains(id)){values.remove(id);}else{values.add(id);}await prefs.setStringList(key,values);
+    if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم تحديث المفضلة')));
+  }
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text('${book.name} • ${hadith.number}'),actions:[IconButton(icon:const Icon(Icons.bookmark_add_outlined),onPressed:()=>toggleFavorite(context)),IconButton(icon:const Icon(Icons.copy),onPressed:()=>Clipboard.setData(ClipboardData(text:hadith.text)))]),body:ListView(padding:const EdgeInsets.all(20),children:[
+    Text(book.name,style:const TextStyle(color:Color(0xFFD8B66F),fontWeight:FontWeight.bold)),
+    const SizedBox(height:18),Text(hadith.text,style:const TextStyle(fontSize:22,height:2.1,color:Color(0xFFF4EBD8))),
+    if(hadith.explanation.isNotEmpty)...[const SizedBox(height:28),const Divider(color:Color(0xFF476454)),const Text('الشرح الوارد في المصدر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold,color:Color(0xFFD8B66F))),const SizedBox(height:10),Text(hadith.explanation,style:const TextStyle(fontSize:17,height:1.9,color:Color(0xFFE0D2B5)))],
+    const SizedBox(height:24),const Text('تنبيه: الشرح المعروض هو النص المرفق مع قاعدة البيانات، وليس حكمًا حديثيًا مستقلًا.',style:TextStyle(color:Color(0xFFB8C9BE),height:1.6)),
+  ]));
+}
+
+class FavoritesPage extends StatefulWidget {const FavoritesPage({super.key});@override State<FavoritesPage> createState()=>_FavoritesPageState();}
+class _FavoritesPageState extends State<FavoritesPage>{
+  List<String> ids=[];bool loading=true;
+  @override void initState(){super.initState();SharedPreferences.getInstance().then((p){if(mounted)setState(()=>ids=p.getStringList('favorites')??[]);setState(()=>loading=false);});}
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('الأحاديث المفضلة')),body:loading?const Center(child:CircularProgressIndicator()):ids.isEmpty?const Center(child:Text('لا توجد أحاديث محفوظة بعد.')):ListView(children:ids.map((id){final parts=id.split(':');final b=books.firstWhere((x)=>x.id==parts.first);return ListTile(title:Text(b.name),subtitle:Text('رقم الحديث ${parts.last}'));}).toList()));
+}
