@@ -5,6 +5,7 @@ import 'package:csv/csv.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -95,7 +96,7 @@ class HadithiApp extends StatefulWidget {
 }
 class _HadithiAppState extends State<HadithiApp>{
  @override void initState(){super.initState();SharedPreferences.getInstance().then((p){appThemeMode.value=p.getBool('dark_mode')==false?ThemeMode.light:ThemeMode.dark;readingFontSize.value=p.getDouble('reading_font_size')??21;});}
- @override Widget build(BuildContext context)=>ValueListenableBuilder<ThemeMode>(valueListenable:appThemeMode,builder:(context,mode,_)=>MaterialApp(debugShowCheckedModeBanner:false,title:'حديثي',locale:const Locale('ar'),theme:buildHadithiTheme(Brightness.light),darkTheme:buildHadithiTheme(Brightness.dark),themeMode:mode,supportedLocales:const [Locale('ar'),Locale('en')],builder:(context,child)=>Directionality(textDirection:Localizations.localeOf(context).languageCode=='ar'?TextDirection.rtl:TextDirection.ltr,child:child??const SizedBox.shrink()),home:const HomePage()));
+ @override Widget build(BuildContext context)=>ValueListenableBuilder<ThemeMode>(valueListenable:appThemeMode,builder:(context,mode,_)=>MaterialApp(debugShowCheckedModeBanner:false,title:'حديثي',locale:const Locale('ar'),theme:buildHadithiTheme(Brightness.light),darkTheme:buildHadithiTheme(Brightness.dark),themeMode:mode,supportedLocales:const [Locale('ar'),Locale('en')],localizationsDelegates:GlobalMaterialLocalizations.delegates,builder:(context,child)=>Directionality(textDirection:Localizations.localeOf(context).languageCode=='ar'?TextDirection.rtl:TextDirection.ltr,child:child??const SizedBox.shrink()),home:const HomePage()));
 }
 
 class HomePage extends StatefulWidget {
