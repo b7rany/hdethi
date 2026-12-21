@@ -1,0 +1,77 @@
+name: Import Sahih al-Bukhari and Sahih Muslim
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-sahihayn.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  import-sahihayn:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Hadithi
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download upstream source
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 \
+            https://codeload.github.com/mhashim6/Open-Hadith-Data/tar.gz/refs/heads/master \
+            -o /tmp/open-hadith-data.tar.gz
+          mkdir -p /tmp/upstream
+          tar -xzf /tmp/open-hadith-data.tar.gz -C /tmp/upstream --strip-components=1
+
+      - name: Import the two books and preserve source license
+        run: |
+          set -euo pipefail
+          mkdir -p data/raw/bukhari data/raw/muslim
+          cp /tmp/upstream/Sahih_Al-Bukhari/*.csv data/raw/bukhari/
+          cp /tmp/upstream/Sahih_Muslim/*.csv data/raw/muslim/
+          cp /tmp/upstream/LICENSE LICENSE-Open-Hadith-Data
+
+      - name: Validate CSV files and report record counts
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import csv, pathlib, sys
+          books = {
+              "صحيح البخاري": pathlib.Path("data/raw/bukhari"),
+              "صحيح مسلم": pathlib.Path("data/raw/muslim"),
+          }
+          total = 0
+          for name, folder in books.items():
+              files = sorted(folder.glob("*.csv"))
+              if len(files) != 2:
+                  raise SystemExit(f"{name}: expected 2 CSV files, found {len(files)}")
+              for path in files:
+                  count = 0
+                  with path.open("r", encoding="utf-8-sig", newline="") as stream:
+                      for row in csv.reader(stream):
+                          if row:
+                              count += 1
+                  if count == 0:
+                      raise SystemExit(f"Empty CSV: {path}")
+                  total += count
+                  print(f"{name} | {path.name} | {count} rows | {path.stat().st_size} bytes")
+          print(f"TOTAL_ROWS_ACROSS_SOURCE_FILES={total}")
+          PY
+
+      - name: Commit imported source data
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/raw/bukhari data/raw/muslim LICENSE-Open-Hadith-Data
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+          else
+            git commit -m "Import complete source CSVs for Bukhari and Muslim"
+            git push
+          fi
