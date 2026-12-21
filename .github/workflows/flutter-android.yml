@@ -24,6 +24,14 @@ jobs:
           cache: true
       - name: Generate Android platform files
         run: flutter create --platforms=android --project-name hadithi .
+      - name: Apply Hadithi launcher icon and app label
+        run: |
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p "android/app/src/main/res/mipmap-$density"
+            cp assets/app_icon.png "android/app/src/main/res/mipmap-$density/ic_launcher.png"
+            cp assets/app_icon.png "android/app/src/main/res/mipmap-$density/ic_launcher_round.png"
+          done
+          sed -i 's/android:label="hadithi"/android:label="حديثي"/' android/app/src/main/AndroidManifest.xml
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze
