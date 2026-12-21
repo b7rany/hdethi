@@ -29,18 +29,16 @@ class Hadith {
   const Hadith(this.number,this.text,[this.explanation='', this.searchText='']);
 }
 
-class HadithiApp extends StatelessWidget {
-  const HadithiApp({super.key});
-  @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner:false, title:'حديثي', locale:const Locale('ar'),
-    theme:ThemeData(useMaterial3:true, brightness:Brightness.dark, scaffoldBackgroundColor:const Color(0xFF0D211B),
-      colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFFC9A45C),brightness:Brightness.dark),
-      appBarTheme:const AppBarTheme(backgroundColor:Color(0xFF102A22),foregroundColor:Color(0xFFF4EBD8)),
-      cardTheme:CardThemeData(color:const Color(0xFF17362B),elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18))),
-      fontFamily:'sans-serif'),
-    home:const HomePage(),
-  );
+final ValueNotifier<ThemeMode> appThemeMode=ValueNotifier(ThemeMode.dark);
+final ValueNotifier<double> readingFontSize=ValueNotifier(21);
+ThemeData buildHadithiTheme(Brightness b)=>ThemeData(useMaterial3:true,brightness:b,scaffoldBackgroundColor:b==Brightness.dark?const Color(0xFF0D211B):const Color(0xFFF6F1E5),colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFFC9A45C),brightness:b),appBarTheme:AppBarTheme(backgroundColor:b==Brightness.dark?const Color(0xFF102A22):const Color(0xFFE9DFC9),foregroundColor:b==Brightness.dark?const Color(0xFFF4EBD8):const Color(0xFF263B30)),cardTheme:CardThemeData(color:b==Brightness.dark?const Color(0xFF17362B):const Color(0xFFFFFCF5),elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18))),fontFamily:'sans-serif');
+class HadithiApp extends StatefulWidget {
+ const HadithiApp({super.key});
+ @override State<HadithiApp> createState()=>_HadithiAppState();
+}
+class _HadithiAppState extends State<HadithiApp>{
+ @override void initState(){super.initState();SharedPreferences.getInstance().then((p){appThemeMode.value=p.getBool('dark_mode')==false?ThemeMode.light:ThemeMode.dark;readingFontSize.value=p.getDouble('reading_font_size')??21;});}
+ @override Widget build(BuildContext context)=>ValueListenableBuilder<ThemeMode>(valueListenable:appThemeMode,builder:(context,mode,_)=>MaterialApp(debugShowCheckedModeBanner:false,title:'حديثي',locale:const Locale('ar'),theme:buildHadithiTheme(Brightness.light),darkTheme:buildHadithiTheme(Brightness.dark),themeMode:mode,home:const HomePage()));
 }
 
 class HomePage extends StatelessWidget {
@@ -48,7 +46,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar:AppBar(title:const Text('حديثي',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true,
-      actions:[IconButton(tooltip:'بحث شامل',icon:const Icon(Icons.search),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GlobalSearchPage()))),IconButton(tooltip:'المفضلة',icon:const Icon(Icons.bookmark),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage())))]),
+      actions:[IconButton(tooltip:'بحث شامل',icon:const Icon(Icons.search),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GlobalSearchPage()))),IconButton(tooltip:'المفضلة',icon:const Icon(Icons.bookmark),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage()))),IconButton(tooltip:'الإعدادات',icon:const Icon(Icons.settings),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SettingsPage())))]),
     body:ListView(padding:const EdgeInsets.all(16),children:[
       Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF1E4938),Color(0xFF102A22)]),borderRadius:BorderRadius.circular(22),border:Border.all(color:const Color(0xFFB99755).withOpacity(.45))),
         child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -68,6 +66,7 @@ class HomePage extends StatelessWidget {
         ])
       ],
       const SizedBox(height:14),
+      FutureBuilder<SharedPreferences>(future:SharedPreferences.getInstance(),builder:(context,s){final id=s.data?.getString('last_hadith_id');final bid=s.data?.getString('last_book_id');if(id==null||bid==null)return const SizedBox.shrink();final b=books.firstWhere((x)=>x.id==bid,orElse:()=>books.first);return Card(child:ListTile(leading:const Icon(Icons.history,color:Color(0xFFD8B66F)),title:const Text('متابعة القراءة'),subtitle:Text('${b.name} • الحديث رقم $id'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookPage(book:b,initialHadithId:id)))));}),
       const Center(child:Text('إعداد وبرمجة طارق البحراني',style:TextStyle(color:Color(0xFF82988C),fontSize:12))),
     ]),
   );
@@ -92,8 +91,8 @@ class _BookCard extends StatelessWidget {
 }
 
 class BookPage extends StatefulWidget {
-  final HadithBook book;
-  const BookPage({super.key,required this.book});
+  final HadithBook book; final String? initialHadithId;
+  const BookPage({super.key,required this.book,this.initialHadithId});
   @override State<BookPage> createState()=>_BookPageState();
 }
 class _BookPageState extends State<BookPage> {
@@ -114,6 +113,7 @@ class _BookPageState extends State<BookPage> {
       for(final row in v){if(row.length>=2){final id=row[0].toString();parsed.add(Hadith(id,row[1].toString(),row.length>2?row[2].toString():'',plainById[id]??row[1].toString()));}}
       if(!mounted)return;
       setState(()=>items=parsed);
+      final target=widget.initialHadithId;if(target!=null){final at=parsed.indexWhere((h)=>h.number==target);if(at>=0)WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)Navigator.push(context,MaterialPageRoute(builder:(_)=>HadithPage(book:widget.book,hadith:parsed[at])));});}
     } catch(_){if(mounted)setState(()=>failed=true);}
     if(mounted)setState(()=>loading=false);
   }
@@ -132,7 +132,7 @@ class _BookPageState extends State<BookPage> {
 class HadithTile extends StatelessWidget {
   final HadithBook book; final Hadith hadith;
   const HadithTile({super.key,required this.book,required this.hadith});
-  @override Widget build(BuildContext context)=>Card(margin:const EdgeInsets.fromLTRB(12,4,12,8),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>HadithPage(book:book,hadith:hadith))),child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+  @override Widget build(BuildContext context)=>Card(margin:const EdgeInsets.fromLTRB(12,4,12,8),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:() async {final p=await SharedPreferences.getInstance();await p.setString('last_book_id',book.id);await p.setString('last_hadith_id',hadith.number);if(context.mounted)Navigator.push(context,MaterialPageRoute(builder:(_)=>HadithPage(book:book,hadith:hadith)));},child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Row(children:[Text('حديث رقم ${hadith.number}',style:const TextStyle(color:Color(0xFFD8B66F),fontWeight:FontWeight.bold)),const Spacer(),const Icon(Icons.open_in_new,size:16,color:Color(0xFFB8C9BE))]),
     const SizedBox(height:10),Text(hadith.text,maxLines:4,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:17,height:1.9,color:Color(0xFFF4EBD8))),
   ]))));
@@ -148,10 +148,23 @@ class HadithPage extends StatelessWidget {
   }
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text('${book.name} • ${hadith.number}'),actions:[IconButton(icon:const Icon(Icons.bookmark_add_outlined),onPressed:()=>toggleFavorite(context)),IconButton(icon:const Icon(Icons.copy),onPressed:()=>Clipboard.setData(ClipboardData(text:hadith.text)))]),body:ListView(padding:const EdgeInsets.all(20),children:[
     Text(book.name,style:const TextStyle(color:Color(0xFFD8B66F),fontWeight:FontWeight.bold)),
-    const SizedBox(height:18),Text(hadith.text,style:const TextStyle(fontSize:22,height:2.1,color:Color(0xFFF4EBD8))),
-    if(hadith.explanation.isNotEmpty)...[const SizedBox(height:28),const Divider(color:Color(0xFF476454)),const Text('الشرح الوارد في المصدر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold,color:Color(0xFFD8B66F))),const SizedBox(height:10),Text(hadith.explanation,style:const TextStyle(fontSize:17,height:1.9,color:Color(0xFFE0D2B5)))],
+    const SizedBox(height:18),ValueListenableBuilder<double>(valueListenable:readingFontSize,builder:(context,size,_)=>Text(hadith.text,style:TextStyle(fontSize:size,height:2.1,color:Theme.of(context).brightness==Brightness.dark?const Color(0xFFF4EBD8):const Color(0xFF263B30)))),
+    if(hadith.explanation.isNotEmpty)...[const SizedBox(height:28),const Divider(color:Color(0xFF476454)),const Text('الشرح الوارد في المصدر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold,color:Color(0xFFD8B66F))),const SizedBox(height:10),ValueListenableBuilder<double>(valueListenable:readingFontSize,builder:(context,size,_)=>Text(hadith.explanation,style:TextStyle(fontSize:size-2,height:1.9,color:Theme.of(context).brightness==Brightness.dark?const Color(0xFFE0D2B5):const Color(0xFF39483E))))],
     const SizedBox(height:24),const Text('تنبيه: الشرح المعروض هو النص المرفق مع قاعدة البيانات، وليس حكمًا حديثيًا مستقلًا.',style:TextStyle(color:Color(0xFFB8C9BE),height:1.6)),
   ]));
+}
+
+class SettingsPage extends StatelessWidget {
+ const SettingsPage({super.key});
+ Future<void> saveMode(bool dark) async {appThemeMode.value=dark?ThemeMode.dark:ThemeMode.light;final p=await SharedPreferences.getInstance();await p.setBool('dark_mode',dark);}
+ Future<void> saveFont(double size) async {readingFontSize.value=size;final p=await SharedPreferences.getInstance();await p.setDouble('reading_font_size',size);}
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('الإعدادات')),body:ListView(padding:const EdgeInsets.all(18),children:[
+  ValueListenableBuilder<ThemeMode>(valueListenable:appThemeMode,builder:(context,mode,_)=>SwitchListTile(title:const Text('الوضع الليلي'),subtitle:const Text('التبديل بين المظهر الداكن والنهاري'),value:mode==ThemeMode.dark,onChanged:saveMode)),
+  const Divider(),const ListTile(title:Text('حجم خط القراءة'),subtitle:Text('تحكم بحجم نص الحديث والشرح')),
+  ValueListenableBuilder<double>(valueListenable:readingFontSize,builder:(context,size,_)=>Column(children:[Slider(min:16,max:32,divisions:8,value:size,onChanged:saveFont),Text('معاينة حجم الخط',style:TextStyle(fontSize:size))])),
+  const Divider(),const ListTile(leading:Icon(Icons.offline_pin),title:Text('العمل دون إنترنت'),subtitle:Text('بيانات الكتب التسعة مضمّنة ضمن التطبيق بعد تثبيته.')),
+  const ListTile(leading:Icon(Icons.info_outline),title:Text('مصدر البيانات'),subtitle:Text('Open-Hadith-Data مع الاحتفاظ بنسبة المصدر والترخيص.')),
+ ]));
 }
 
 class GlobalSearchPage extends StatefulWidget {
