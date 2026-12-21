@@ -9,6 +9,8 @@ dependencies:
     sdk: flutter
   csv: ^6.0.0
   shared_preferences: ^2.3.2
+  http: ^1.2.2
+  path_provider: ^2.1.4
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -18,10 +20,3 @@ flutter:
   assets:
     - data/raw/bukhari/
     - data/raw/muslim/
-    - data/raw/abu_dawud/
-    - data/raw/tirmidhi/
-    - data/raw/nasai/
-    - data/raw/ibn_majah/
-    - data/raw/muwatta_malik/
-    - data/raw/musnad_ahmad/
-    - data/raw/darimi/
