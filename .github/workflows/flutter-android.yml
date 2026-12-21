@@ -73,6 +73,14 @@ jobs:
         run: flutter analyze
       - name: Test
         run: flutter test
+      - name: Inspect Android embedding configuration
+        run: |
+          echo "Manifest:"
+          cat android/app/src/main/AndroidManifest.xml
+          echo "Legacy embedding references:"
+          grep -R -n -E 'io\\.flutter\\.app|flutterEmbedding' android || true
+          echo "Main activity:"
+          find android/app/src/main -type f \\( -name '*Activity.kt' -o -name '*Activity.java' \\) -print -exec sed -n '1,100p' {} \\;
       - name: Build release APK
         run: flutter build apk --release
       - name: Upload APK
