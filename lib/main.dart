@@ -66,35 +66,42 @@ class _HadithiAppState extends State<HadithiApp>{
  @override Widget build(BuildContext context)=>ValueListenableBuilder<ThemeMode>(valueListenable:appThemeMode,builder:(context,mode,_)=>MaterialApp(debugShowCheckedModeBanner:false,title:'حديثي',locale:const Locale('ar'),theme:buildHadithiTheme(Brightness.light),darkTheme:buildHadithiTheme(Brightness.dark),themeMode:mode,home:const HomePage()));
 }
 
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar:AppBar(title:const Text('حديثي',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true,
-      actions:[IconButton(tooltip:'بحث شامل',icon:const Icon(Icons.search),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GlobalSearchPage()))),IconButton(tooltip:'المفضلة',icon:const Icon(Icons.bookmark),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage()))),IconButton(tooltip:'الإعدادات',icon:const Icon(Icons.settings),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SettingsPage())))]),
-    body:ListView(padding:const EdgeInsets.all(16),children:[
-      Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF1E4938),Color(0xFF102A22)]),borderRadius:BorderRadius.circular(22),border:Border.all(color:const Color(0xFFB99755).withOpacity(.45))),
-        child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('السنة النبوية بين يديك',style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),
-          SizedBox(height:8),Text('البخاري ومسلم مدمجان، وبقية الكتب تُنزّل لحفظها والقراءة دون اتصال.',style:TextStyle(color:Color(0xFFE0D2B5),height:1.6)),
-        ])),
-      const SizedBox(height:22),
-      const Text('كتب الحديث التسعة',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),
-      const SizedBox(height:10),
-      ...[
-        for(var i=0;i<books.length;i+=3) Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Expanded(child:_BookCard(book:books[i])),
-          const SizedBox(width:7),
-          Expanded(child:i+1<books.length?_BookCard(book:books[i+1]):const SizedBox()),
-          const SizedBox(width:7),
-          Expanded(child:i+2<books.length?_BookCard(book:books[i+2]):const SizedBox()),
-        ])
-      ],
-      const SizedBox(height:14),
-      FutureBuilder<SharedPreferences>(future:SharedPreferences.getInstance(),builder:(context,s){final id=s.data?.getString('last_hadith_id');final bid=s.data?.getString('last_book_id');if(id==null||bid==null)return const SizedBox.shrink();final b=books.firstWhere((x)=>x.id==bid,orElse:()=>books.first);return Card(child:ListTile(leading:const Icon(Icons.history,color:Color(0xFFD8B66F)),title:const Text('متابعة القراءة'),subtitle:Text('${b.name} • الحديث رقم $id'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookPage(book:b,initialHadithId:id)))));}),
-      const Center(child:Text('إعداد وبرمجة طارق البحراني',style:TextStyle(color:Color(0xFF82988C),fontSize:12))),
-    ]),
-  );
+class HomePage extends StatefulWidget {
+ const HomePage({super.key});
+ @override State<HomePage> createState()=>_HomePageState();
+}
+class _HomePageState extends State<HomePage>{
+ final search=TextEditingController();bool listMode=false;
+ @override void dispose(){search.dispose();super.dispose();}
+ @override Widget build(BuildContext context){
+  final q=search.text.trim();
+  final visible=books.where((b)=>b.name.contains(q)||b.author.contains(q)).toList();
+  return Scaffold(
+   appBar:AppBar(title:const Text('حديثي',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true,
+    actions:[IconButton(tooltip:'بحث في الأحاديث',icon:const Icon(Icons.manage_search),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GlobalSearchPage()))),IconButton(tooltip:'المفضلة',icon:const Icon(Icons.bookmark),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage()))),IconButton(tooltip:'الإعدادات',icon:const Icon(Icons.settings),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SettingsPage())))]),
+   body:Column(children:[
+    Container(padding:const EdgeInsets.fromLTRB(14,12,14,8),child:TextField(controller:search,onChanged:(_)=>setState((){}),textDirection:TextDirection.rtl,decoration:InputDecoration(hintText:'ابحث عن كتاب أو مؤلف أو حديث...',prefixIcon:const Icon(Icons.search),suffixIcon:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'بحث في نصوص الأحاديث',icon:const Icon(Icons.article_search),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GlobalSearchPage()))),IconButton(tooltip:listMode?'عرض شبكي':'عرض قائمة',icon:Icon(listMode?Icons.grid_view:Icons.view_list),onPressed:()=>setState(()=>listMode=!listMode))]),filled:true,fillColor:Theme.of(context).cardTheme.color,border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none),contentPadding:const EdgeInsets.symmetric(vertical:14)))),
+    Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(14,4,14,18),children:[
+     Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF1E4938),Color(0xFF102A22)]),borderRadius:BorderRadius.circular(22),border:Border.all(color:const Color(0xFFB99755).withOpacity(.45))),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('السنة النبوية بين يديك',style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),SizedBox(height:8),Text('البخاري ومسلم مدمجان، وبقية الكتب تُنزّل لحفظها والقراءة دون اتصال.',style:TextStyle(color:Color(0xFFE0D2B5),height:1.6))])),
+     const SizedBox(height:18),Row(children:[const Expanded(child:Text('كتب الحديث التسعة',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold))),Text('${visible.length} كتب',style:TextStyle(color:Theme.of(context).colorScheme.secondary))]),
+     const SizedBox(height:10),
+     if(visible.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد كتب مطابقة للبحث.')))
+     else if(listMode) ...visible.map((b)=>Padding(padding:const EdgeInsets.only(bottom:8),child:_BookListTile(book:b)))
+     else ...[for(var i=0;i<visible.length;i+=3)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Expanded(child:_BookCard(book:visible[i])),const SizedBox(width:7),
+      Expanded(child:i+1<visible.length?_BookCard(book:visible[i+1]):const SizedBox()),const SizedBox(width:7),
+      Expanded(child:i+2<visible.length?_BookCard(book:visible[i+2]):const SizedBox()),
+     ])],
+     const SizedBox(height:14),
+     FutureBuilder<SharedPreferences>(future:SharedPreferences.getInstance(),builder:(context,s){final id=s.data?.getString('last_hadith_id');final bid=s.data?.getString('last_book_id');if(id==null||bid==null)return const SizedBox.shrink();final b=books.firstWhere((x)=>x.id==bid,orElse:()=>books.first);return Card(child:ListTile(leading:const Icon(Icons.history,color:Color(0xFFD8B66F)),title:const Text('متابعة القراءة'),subtitle:Text('${b.name} • الحديث رقم $id'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookPage(book:b,initialHadithId:id)))));}),
+     const Center(child:Text('إعداد وبرمجة طارق البحراني',style:TextStyle(color:Color(0xFF82988C),fontSize:12))),
+    ])),
+   ]));
+ }
+}
+class _BookListTile extends StatelessWidget{
+ final HadithBook book;const _BookListTile({required this.book});
+ @override Widget build(BuildContext context)=>Card(child:ListTile(leading:const Icon(Icons.menu_book_rounded,color:Color(0xFFD8B66F),size:32),title:Text(book.name,style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(book.author),trailing:FutureBuilder<bool>(future:BookStorage.isDownloaded(book),builder:(context,s)=>Icon(BookStorage.isBundled(book.id)?Icons.offline_pin:s.data==true?Icons.check_circle:Icons.download,color:const Color(0xFFD8B66F))),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookStorage.isBundled(book.id)?BookPage(book:book):DownloadBookPage(book:book)))));
 }
 
 class _BookCard extends StatelessWidget {
