@@ -14,8 +14,8 @@ void main() => runApp(const HadithiApp());
 
 class HadithBook {
   final String id, name, author, sourceId;
-  final int expectedCount, expectedBytes;
-  const HadithBook(this.id, this.name, this.author, this.sourceId, this.expectedCount, this.expectedBytes);
+  final int expectedCount, expectedBytes, expandedCount, expandedBytes;
+  const HadithBook(this.id, this.name, this.author, this.sourceId, this.expectedCount, this.expectedBytes,{this.expandedCount=0,this.expandedBytes=0});
   String get category {
     if (id == 'bukhari' || id == 'muslim') return 'الصحاح';
     if (['abu_dawud','tirmidhi','nasai','ibn_majah','darimi'].contains(id)) return 'السنن';
@@ -26,15 +26,15 @@ class HadithBook {
 }
 
 const books = <HadithBook>[
-  HadithBook('bukhari','صحيح البخاري','الإمام محمد بن إسماعيل البخاري','bukhari',7252,28891599),
-  HadithBook('muslim','صحيح مسلم','الإمام مسلم بن الحجاج','muslim',3087,13130177),
-  HadithBook('abu_dawud','سنن أبي داود','الإمام أبو داود السجستاني','abudawud',5274,18172195),
-  HadithBook('tirmidhi','جامع الترمذي','الإمام محمد بن عيسى الترمذي','tirmidhi',3954,17089312),
-  HadithBook('nasai','سنن النسائي','الإمام أحمد بن شعيب النسائي','nasai',5754,18724761),
-  HadithBook('ibn_majah','سنن ابن ماجه','الإمام محمد بن يزيد ابن ماجه','ibnmajah',4339,13480111),
-  HadithBook('muwatta_malik','موطأ الإمام مالك','الإمام مالك بن أنس','malik',1846,6767485),
-  HadithBook('musnad_ahmad','مسند الإمام أحمد','الإمام أحمد بن حنبل','ahmad',1374,5404061),
-  HadithBook('darimi','سنن الدارمي','الإمام عبد الله الدارمي','darimi',3406,7466042),
+  HadithBook('bukhari','صحيح البخاري','الإمام محمد بن إسماعيل البخاري','bukhari',7252,28891599,expandedCount:7008,expandedBytes:47454172),
+  HadithBook('muslim','صحيح مسلم','الإمام مسلم بن الحجاج','muslim',3087,13130177,expandedCount:5362,expandedBytes:18940703),
+  HadithBook('abu_dawud','سنن أبي داود','الإمام أبو داود السجستاني','abudawud',5274,18172195,expandedCount:4590,expandedBytes:23880251),
+  HadithBook('tirmidhi','جامع الترمذي','الإمام محمد بن عيسى الترمذي','tirmidhi',3954,17089312,expandedCount:3891,expandedBytes:28674112),
+  HadithBook('nasai','سنن النسائي','الإمام أحمد بن شعيب النسائي','nasai',5754,18724761,expandedCount:5662,expandedBytes:9269930),
+  HadithBook('ibn_majah','سنن ابن ماجه','الإمام محمد بن يزيد ابن ماجه','ibnmajah',4339,13480111,expandedCount:4332,expandedBytes:8171560),
+  HadithBook('muwatta_malik','موطأ الإمام مالك','الإمام مالك بن أنس','malik',1846,6767485,expandedCount:1594,expandedBytes:12256525),
+  HadithBook('musnad_ahmad','مسند الإمام أحمد','الإمام أحمد بن حنبل','ahmad',1374,5404061,expandedCount:26363,expandedBytes:29426981),
+  HadithBook('darimi','سنن الدارمي','الإمام عبد الله الدارمي','darimi',3406,7466042,expandedCount:3367,expandedBytes:3098725),
   HadithBook('adab','الأدب المفرد','الإمام محمد بن إسماعيل البخاري','adab',1322,4051108),
   HadithBook('riyadussalihin','رياض الصالحين','الإمام يحيى بن شرف النووي','riyadussalihin',1896,5173967),
   HadithBook('shamail','الشمائل المحمدية','الإمام محمد بن عيسى الترمذي','shamail',402,1230369),
@@ -292,7 +292,7 @@ class _DownloadBookPageState extends State<DownloadBookPage>{
  Future<void> remove() async {await BookStorage.delete(widget.book);if(mounted)setState(() { downloaded=false; });}
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text('${widget.book.name} • النسخة الموسعة')),body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440),child:Padding(padding:const EdgeInsets.all(22),child:Column(mainAxisSize:MainAxisSize.min,children:[
   const Icon(Icons.menu_book_rounded,size:76,color:Color(0xFFD8B66F)),const SizedBox(height:16),Text(widget.book.name,style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:8),Text(widget.book.author),
-  const SizedBox(height:20),Text('النسخة الموسعة بالتشكيل • ${widget.book.expectedCount} حديث تقريبًا • حجم تقريبي: ${(widget.book.expectedBytes / (1024 * 1024)).toStringAsFixed(2)} MB'),
+  const SizedBox(height:20),Text('النسخة الموسعة بالتشكيل • ${widget.book.expandedCount} سجل • الحجم ${ (widget.book.expandedBytes / (1024 * 1024)).toStringAsFixed(2)} MB'),
   if(widget.book.id=='musnad_ahmad')const Padding(padding:EdgeInsets.only(top:8),child:Text('تنبيه: بيانات هذا المصدر جزئية (1,374 حديثًا في 8 كتب)، ولا تمثل مسند أحمد كاملًا.',textAlign:TextAlign.center,style:TextStyle(color:Colors.orange,height:1.5))),
   const SizedBox(height:18),
   if(!BookStorage.supportsExpanded(widget.book.id))const Text('لا يتوفر مصدر موثوق للنسخة الموسعة من هذا الكتاب حتى الآن.')
@@ -415,10 +415,10 @@ class _DownloadsPageState extends State<DownloadsPage>{
   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
   final saved=s.data??[];
   if(saved.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('لا توجد نسخ موسعة محفوظة حاليًا. النسخ العادية للكتب السبعة عشر مدمجة في التطبيق.',textAlign:TextAlign.center,style:TextStyle(height:1.7))));
-  final total=saved.fold<int>(0,(sum,b)=>sum+b.expectedBytes);
+  final total=saved.fold<int>(0,(sum,b)=>sum+b.expandedBytes);
   return Column(children:[
    Padding(padding:const EdgeInsets.all(14),child:Card(child:ListTile(leading:const Icon(Icons.storage),title:Text('${saved.length} كتاب محفوظ'),subtitle:Text('الحجم التقريبي: ${(total/1048576).toStringAsFixed(1)} MB')))),
-   Expanded(child:ListView.builder(itemCount:saved.length,itemBuilder:(context,i){final b=saved[i];return Card(child:ListTile(leading:const Icon(Icons.offline_pin,color:Colors.green),title:Text(b.name),subtitle:Text('نسخة موسعة • ${(b.expectedBytes/1048576).toStringAsFixed(1)} MB تقديريًا • ${b.expectedCount} حديث'),trailing:IconButton(tooltip:'حذف التنزيل',icon:const Icon(Icons.delete_outline),onPressed:()=>showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(title:const Text('حذف الكتاب؟'),content:Text('سيُحذف ${b.name} من الجهاز، ويمكن تنزيله مجددًا لاحقًا.'),actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('إلغاء')),FilledButton(onPressed:(){Navigator.pop(dialogContext);remove(b);},child:const Text('حذف'))])))));})),
+   Expanded(child:ListView.builder(itemCount:saved.length,itemBuilder:(context,i){final b=saved[i];return Card(child:ListTile(leading:const Icon(Icons.offline_pin,color:Colors.green),title:Text(b.name),subtitle:Text('نسخة موسعة • ${(b.expandedBytes/1048576).toStringAsFixed(1)} MB • ${b.expandedCount} سجل'),trailing:IconButton(tooltip:'حذف التنزيل',icon:const Icon(Icons.delete_outline),onPressed:()=>showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(title:const Text('حذف الكتاب؟'),content:Text('سيُحذف ${b.name} من الجهاز، ويمكن تنزيله مجددًا لاحقًا.'),actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('إلغاء')),FilledButton(onPressed:(){Navigator.pop(dialogContext);remove(b);},child:const Text('حذف'))])))));})),
   ]);
  }));
 }
