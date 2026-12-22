@@ -1,0 +1,36 @@
+name: Fetch and audit hadith sources
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [source-import-audit]
+    paths:
+      - "scripts/fetch_hadith_sources.py"
+      - ".github/workflows/fetch-hadith-sources.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  fetch-and-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch pinned datasets and verify checksums
+        run: python scripts/fetch_hadith_sources.py
+
+      - name: Upload source audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: hadith-source-audit
+          path: build/hadith-source-audit/source-audit.json
+          if-no-files-found: error
+          retention-days: 14
