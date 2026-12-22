@@ -182,7 +182,7 @@ class _HomePageState extends State<HomePage>{
    leading:Directionality(textDirection:TextDirection.rtl,child:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'المفضلة',icon:const Icon(Icons.bookmark),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage()))),IconButton(tooltip:'بحث في الأحاديث',icon:const Icon(Icons.manage_search),onPressed:()=>openSearch())])),
    actions:[Directionality(textDirection:TextDirection.ltr,child:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'الإعدادات',icon:const Icon(Icons.settings),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SettingsPage()))),IconButton(tooltip:listMode?'عرض شبكي':'عرض قائمة',icon:Icon(listMode?Icons.grid_view:Icons.view_list),onPressed:()=>setState(()=>listMode=!listMode))]))]),
    body:ListView(padding:const EdgeInsets.fromLTRB(14,8,14,22),children:[
-    Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF1E4938),Color(0xFF102A22)]),borderRadius:BorderRadius.circular(22),border:Border.all(color:const Color(0xFFB99755).withOpacity(.45))),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('السنة النبوية بين يديك',style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),SizedBox(height:8),Text('اقرأ وابحث في كتب الحديث، واحفظ الكتب التي تحتاجها لتعمل دون اتصال بالإنترنت.',style:TextStyle(color:Color(0xFFE0D2B5),height:1.6))])),
+    Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF1E4938),Color(0xFF102A22)]),borderRadius:BorderRadius.circular(22),border:Border.all(color:const Color(0xFFB99755).withOpacity(.45))),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('السنة النبوية بين يديك',style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),SizedBox(height:8),Text('النسخة العادية من الكتب السبعة عشر تعمل دون إنترنت، ويمكنك تنزيل النسخة الموسعة بالتشكيل للكتب المتاحة.',style:TextStyle(color:Color(0xFFE0D2B5),height:1.6))])),
     const SizedBox(height:12),
     Card(child:ListTile(
       leading:const CircleAvatar(child:Icon(Icons.today)),
@@ -298,7 +298,7 @@ class _DownloadBookPageState extends State<DownloadBookPage>{
   if(!BookStorage.supportsExpanded(widget.book.id))const Text('لا يتوفر مصدر موثوق للنسخة الموسعة من هذا الكتاب حتى الآن.')
   else if(checking)const CircularProgressIndicator()
   else if(downloading)...[LinearProgressIndicator(value:progress),const SizedBox(height:10),Text('جارٍ التنزيل ${(progress*100).toStringAsFixed(0)}%')]
-  else if(downloaded)...[const Icon(Icons.check_circle,color:Colors.green,size:30),const Text('الكتاب محفوظ على جهازك ويمكن قراءته دون إنترنت.'),const SizedBox(height:12),FilledButton.icon(onPressed:()=>Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>BookPage(book:widget.book,initialExpanded:true))),icon:const Icon(Icons.menu_book),label:const Text('فتح النسخة الموسعة')),TextButton(onPressed:remove,child:const Text('حذف النسخة المحفوظة'))]
+  else if(downloaded)...[const Icon(Icons.check_circle,color:Colors.green,size:30),const Text('النسخة الموسعة محفوظة على جهازك ويمكن تصفحها والبحث فيها دون إنترنت.'),const SizedBox(height:12),FilledButton.icon(onPressed:()=>Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>BookPage(book:widget.book,initialExpanded:true))),icon:const Icon(Icons.menu_book),label:const Text('فتح النسخة الموسعة')),TextButton(onPressed:remove,child:const Text('حذف النسخة المحفوظة'))]
   else FilledButton.icon(onPressed:start,icon:const Icon(Icons.download),label:const Text('تنزيل النسخة الموسعة وحفظها دون إنترنت')),
   if(error!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(error!,style:const TextStyle(color:Colors.red)))
  ])))));
@@ -317,11 +317,12 @@ class _BookPageState extends State<BookPage> {
   @override void initState(){super.initState();expanded=widget.initialExpanded;load();}
   @override void dispose(){search.dispose();super.dispose();}
   Future<void> load() async {
+    if(mounted)setState(()=>loading=true);
     try {
       final raw=await BookStorage.read(widget.book,BookStorage.filename(widget.book),expanded:expanded);
       final parsed=parseCollection(raw);
       if(!mounted)return;
-      setState(()=>items=parsed);
+      setState(()=>{items=parsed,failed=false});
       final target=widget.initialHadithId;if(target!=null){final at=parsed.indexWhere((h)=>h.number==target);if(at>=0)WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)Navigator.push(context,MaterialPageRoute(builder:(_)=>HadithPage(book:widget.book,hadith:parsed[at])));});}
     } catch(_){if(mounted)setState(()=>failed=true);}
     if(mounted)setState(()=>loading=false);
@@ -428,7 +429,7 @@ class SettingsPage extends StatelessWidget {
  Future<void> saveFont(double size) async {readingFontSize.value=size;final p=await SharedPreferences.getInstance();await p.setDouble('reading_font_size',size);}
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('الإعدادات')),body:ListView(padding:const EdgeInsets.all(18),children:[
   ValueListenableBuilder<ThemeMode>(valueListenable:appThemeMode,builder:(context,mode,_)=>SwitchListTile(title:const Text('الوضع الليلي'),subtitle:const Text('التبديل بين المظهر الداكن والنهاري'),value:mode==ThemeMode.dark,onChanged:saveMode)),
-  Card(child:ListTile(leading:const Icon(Icons.download_for_offline),title:const Text('إدارة الكتب المنزّلة'),subtitle:const Text('عرض مساحة الكتب المحفوظة وحذف ما لا تحتاجه'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DownloadsPage())))),
+  Card(child:ListTile(leading:const Icon(Icons.download_for_offline),title:const Text('إدارة النسخ الموسعة'),subtitle:const Text('عرض النسخ الموسعة المحفوظة وحذفها أو إعادة تنزيلها'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DownloadsPage())))),
   const Divider(),const ListTile(title:Text('حجم خط القراءة'),subtitle:Text('تحكم بحجم نص الحديث والشرح')),
   ValueListenableBuilder<double>(valueListenable:readingFontSize,builder:(context,size,_)=>Column(children:[Slider(min:16,max:32,divisions:8,value:size,onChanged:saveFont),Text('معاينة حجم الخط',style:TextStyle(fontSize:size))])),
   const Divider(),const ListTile(leading:Icon(Icons.offline_pin),title:Text('العمل دون إنترنت'),subtitle:Text('النسخة العادية للكتب السبعة عشر مدمجة. ويمكن تنزيل النسخة الموسعة بالتشكيل للكتب التي يتوفر لها مصدر موثوق.')),
