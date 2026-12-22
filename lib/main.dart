@@ -162,7 +162,6 @@ class _BookCard extends StatelessWidget {
   const _BookCard({required this.book});
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final primary = Theme.of(context).colorScheme.onSurface;
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     return SizedBox(height:184, child: Card(
@@ -340,12 +339,52 @@ class _GlobalSearchPageState extends State<GlobalSearchPage>{
  bool searching=false,searched=false;String? selectedBook;
  String norm(String s)=>normalizeSearchQuery(s);
  @override void initState(){super.initState();controller.text=widget.initialQuery;}
+ Future<int> relevance(HadithBook book, Hadith hadith, String q) {
+  final number = norm(hadith.number);
+  final text = norm(hadith.text);
+  final chapter = norm(hadith.chapter);
+  final searchText = norm(hadith.searchText);
+  if (number == q) return Future.value(1000);
+  if (text == q || searchText.trim() == q) return Future.value(900);
+  if (text.startsWith(q)) return Future.value(700);
+  if (text.contains(q)) return Future.value(600);
+  if (chapter.contains(q)) return Future.value(400);
+  if (searchText.contains(q)) return Future.value(300);
+  if (norm(book.name).contains(q) || norm(book.author).contains(q)) return Future.value(200);
+  return Future.value(0);
+ }
  Future<void> searchAll() async {
-  final q=norm(controller.text);if(q.isEmpty||searching)return;FocusManager.instance.primaryFocus?.unfocus();
+  final q=norm(controller.text);
+  if(q.isEmpty||searching)return;
+  FocusManager.instance.primaryFocus?.unfocus();
   setState((){searching=true;searched=true;results.clear();});
   final targets=selectedBook==null?books:books.where((b)=>b.id==selectedBook).toList();
-  for(final book in targets){try{if(!await BookStorage.isDownloaded(book))continue;final parsed=parseCollection(await BookStorage.read(book,BookStorage.filename(book)));for(final h in parsed){if(h.number==q||norm(h.searchText).contains(q)||norm(h.text).contains(q)){results.add((book:book,hadith:h));if(results.length>=100)break;}}}catch(_){}if(results.length>=100)break;if(mounted)setState((){});}
-  if(mounted){final prefs=await SharedPreferences.getInstance();final recent=prefs.getStringList('recent_hadith_searches')??[];recent.remove(q);recent.insert(0,q);await prefs.setStringList('recent_hadith_searches',recent.take(8).toList());setState(()=>searching=false);}
+  final ranked=<({HadithBook book,Hadith hadith, int score})>[];
+  for(final book in targets){
+   try{
+    if(!await BookStorage.isDownloaded(book))continue;
+    final parsed=parseCollection(await BookStorage.read(book,BookStorage.filename(book)));
+    for(final h in parsed){
+     final score=await relevance(book,h,q);
+     if(score>0)ranked.add((book:book,hadith:h,score:score));
+    }
+   }catch(_){}
+   if(mounted)setState((){});
+  }
+  ranked.sort((a,b){
+   final byScore=b.score.compareTo(a.score);
+   if(byScore!=0)return byScore;
+   final byBook=a.book.name.compareTo(b.book.name);
+   return byBook!=0?byBook:a.hadith.number.compareTo(b.hadith.number);
+  });
+  if(mounted){
+   results.addAll(ranked.take(100).map((r)=>(book:r.book,hadith:r.hadith)));
+   final prefs=await SharedPreferences.getInstance();
+   final recent=prefs.getStringList('recent_hadith_searches')??[];
+   recent.remove(q);recent.insert(0,q);
+   await prefs.setStringList('recent_hadith_searches',recent.take(8).toList());
+   setState(()=>searching=false);
+  }
  }
  @override void dispose(){controller.dispose();super.dispose();}
  @override Widget build(BuildContext context){
