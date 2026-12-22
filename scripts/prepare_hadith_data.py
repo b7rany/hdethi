@@ -43,7 +43,6 @@ with zipfile.ZipFile(archive) as zf:
         candidates = [
             n for n in names
             if pathlib.PurePosixPath(n).name.lower() == f"{collection_id}.json"
-            and "collection" in n.lower()
         ]
         if not candidates:
             raise RuntimeError(f"Missing source JSON for {collection_id}; archive entries inspected: {len(names)}")
