@@ -37,8 +37,8 @@ const books = <HadithBook>[
   HadithBook('shahwaliullah40','أربعون شاه ولي الله','الإمام شاه ولي الله الدهلوي','shahwaliullah40',40),
 ];
 class Hadith {
-  final String number, text, explanation, searchText;
-  const Hadith(this.number,this.text,[this.explanation='', this.searchText='']);
+  final String number, text, explanation, searchText, chapter;
+  const Hadith(this.number,this.text,[this.explanation='', this.searchText='', this.chapter='']);
 }
 
 
@@ -73,10 +73,10 @@ class BookStorage {
     }
     await out.flush();await out.close();
     if(received!=total)throw HttpException('حجم الملف المستلم غير مطابق: $name');
+    final decoded=jsonDecode(await part.readAsString());
+    if(decoded is! Map || decoded['collection']?['id']!=book.sourceId)throw const FormatException('ملف بيانات غير صالح');
     if(await target.exists())await target.delete();
     await part.rename(target.path);
-    final decoded=jsonDecode(await target.readAsString());
-    if(decoded is! Map || decoded['collection']?['id']!=book.sourceId)throw const FormatException('ملف بيانات غير صالح');
    } catch(_){await out.close();if(await part.exists())await part.delete();rethrow;}
    onProgress(1);
   } catch(_){if(await part.exists())await part.delete();rethrow;}
@@ -88,16 +88,16 @@ List<Hadith> parseCollection(String raw) {
  final root=jsonDecode(raw);
  if(root is! Map)throw const FormatException('Invalid collection JSON');
  final output=<Hadith>[];
- void addHadith(dynamic value) {
+ void addHadith(dynamic value,[String chapter='']) {
   if(value is! Map)return;
   final number=(value['hadith_number']??value['reference']??'').toString();
   final text=(value['text_ar']??value['matn_ar']??'').toString();
   if(text.trim().isEmpty)return;
   final search=' ${value['matn_ar']??''} ${value['text_ar']??''}';
-  output.add(Hadith(number,text,'',search));
+  output.add(Hadith(number,text,'',search,chapter));
  }
  final booksData=root['books'];
- if(booksData is List){for(final book in booksData){if(book is Map&&book['hadiths'] is List){for(final hadith in book['hadiths']){addHadith(hadith);}}}}
+ if(booksData is List){for(final book in booksData){if(book is Map&&book['hadiths'] is List){final chapters=<String,String>{};if(book['chapters'] is List){for(final ch in book['chapters']){if(ch is Map)chapters['${ch['chapter_number']}']=(ch['name_ar']??'').toString();}}for(final hadith in book['hadiths']){final chapter=chapters['${(hadith as Map)['chapter_number']}']??'';addHadith(hadith,chapter);}}}}
  final flat=root['hadiths'];
  if(flat is List){for(final hadith in flat){addHadith(hadith);}}
  if(output.isEmpty)throw const FormatException('No Arabic hadith records found');
@@ -187,6 +187,7 @@ class _DownloadBookPageState extends State<DownloadBookPage>{
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.book.name)),body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440),child:Padding(padding:const EdgeInsets.all(22),child:Column(mainAxisSize:MainAxisSize.min,children:[
   const Icon(Icons.menu_book_rounded,size:76,color:Color(0xFFD8B66F)),const SizedBox(height:16),Text(widget.book.name,style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:8),Text(widget.book.author),
   const SizedBox(height:20),Text('عدد الأحاديث في المصدر: ${widget.book.expectedCount.toString()} حديثًا'),
+  if(widget.book.id=='musnad_ahmad')const Padding(padding:EdgeInsets.only(top:8),child:Text('تنبيه: هذه النسخة تحتوي 1,374 حديثًا فقط في 8 كتب، ولا تمثل مسند أحمد كاملًا.',textAlign:TextAlign.center,style:TextStyle(color:Colors.orange,height:1.5))),
   const SizedBox(height:18),
   if(checking)const CircularProgressIndicator()
   else if(downloading)...[LinearProgressIndicator(value:progress),const SizedBox(height:10),Text('جارٍ التنزيل ${(progress*100).toStringAsFixed(0)}%')]
@@ -235,6 +236,7 @@ class HadithTile extends StatelessWidget {
   const HadithTile({super.key,required this.book,required this.hadith});
   @override Widget build(BuildContext context)=>Card(margin:const EdgeInsets.fromLTRB(12,4,12,8),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:() async {final p=await SharedPreferences.getInstance();await p.setString('last_book_id',book.id);await p.setString('last_hadith_id',hadith.number);if(context.mounted)Navigator.push(context,MaterialPageRoute(builder:(_)=>HadithPage(book:book,hadith:hadith)));},child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Row(children:[Text('حديث رقم ${hadith.number}',style:const TextStyle(color:Color(0xFFD8B66F),fontWeight:FontWeight.bold)),const Spacer(),const Icon(Icons.open_in_new,size:16,color:Color(0xFFB8C9BE))]),
+    if(hadith.chapter.isNotEmpty)Padding(padding:const EdgeInsets.only(top:5),child:Text(hadith.chapter,style:const TextStyle(fontSize:12,color:Color(0xFFB8C9BE)))),
     const SizedBox(height:10),Text(hadith.text,maxLines:4,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:17,height:1.9,color:Color(0xFFF4EBD8))),
   ]))));
 }
