@@ -13,28 +13,28 @@ void main() => runApp(const HadithiApp());
 
 class HadithBook {
   final String id, name, author, sourceId;
-  final int expectedCount;
-  const HadithBook(this.id, this.name, this.author, this.sourceId, this.expectedCount);
+  final int expectedCount, expectedBytes;
+  const HadithBook(this.id, this.name, this.author, this.sourceId, this.expectedCount, this.expectedBytes);
 }
 
 const books = <HadithBook>[
-  HadithBook('bukhari','صحيح البخاري','الإمام محمد بن إسماعيل البخاري','bukhari',7252),
-  HadithBook('muslim','صحيح مسلم','الإمام مسلم بن الحجاج','muslim',3087),
-  HadithBook('abu_dawud','سنن أبي داود','الإمام أبو داود السجستاني','abudawud',5274),
-  HadithBook('tirmidhi','جامع الترمذي','الإمام محمد بن عيسى الترمذي','tirmidhi',3954),
-  HadithBook('nasai','سنن النسائي','الإمام أحمد بن شعيب النسائي','nasai',5754),
-  HadithBook('ibn_majah','سنن ابن ماجه','الإمام محمد بن يزيد ابن ماجه','ibnmajah',4339),
-  HadithBook('muwatta_malik','موطأ الإمام مالك','الإمام مالك بن أنس','malik',1846),
-  HadithBook('musnad_ahmad','مسند الإمام أحمد','الإمام أحمد بن حنبل','ahmad',1374),
-  HadithBook('darimi','سنن الدارمي','الإمام عبد الله الدارمي','darimi',3406),
-  HadithBook('adab','الأدب المفرد','الإمام محمد بن إسماعيل البخاري','adab',1322),
-  HadithBook('riyadussalihin','رياض الصالحين','الإمام يحيى بن شرف النووي','riyadussalihin',1896),
-  HadithBook('shamail','الشمائل المحمدية','الإمام محمد بن عيسى الترمذي','shamail',402),
-  HadithBook('bulugh','بلوغ المرام','الإمام أحمد بن علي ابن حجر العسقلاني','bulugh',1557),
-  HadithBook('mishkat','مشكاة المصابيح','الإمام محمد بن عبد الله الخطيب التبريزي','mishkat',5306),
-  HadithBook('nawawi40','الأربعون النووية','الإمام يحيى بن شرف النووي','nawawi40',42),
-  HadithBook('qudsi40','الأربعون القدسية','أحاديث قدسية مختارة','qudsi40',40),
-  HadithBook('shahwaliullah40','أربعون شاه ولي الله','الإمام شاه ولي الله الدهلوي','shahwaliullah40',40),
+  HadithBook('bukhari','صحيح البخاري','الإمام محمد بن إسماعيل البخاري','bukhari',7252,28891599),
+  HadithBook('muslim','صحيح مسلم','الإمام مسلم بن الحجاج','muslim',3087,13130177),
+  HadithBook('abu_dawud','سنن أبي داود','الإمام أبو داود السجستاني','abudawud',5274,18172195),
+  HadithBook('tirmidhi','جامع الترمذي','الإمام محمد بن عيسى الترمذي','tirmidhi',3954,17089312),
+  HadithBook('nasai','سنن النسائي','الإمام أحمد بن شعيب النسائي','nasai',5754,18724761),
+  HadithBook('ibn_majah','سنن ابن ماجه','الإمام محمد بن يزيد ابن ماجه','ibnmajah',4339,13480111),
+  HadithBook('muwatta_malik','موطأ الإمام مالك','الإمام مالك بن أنس','malik',1846,6767485),
+  HadithBook('musnad_ahmad','مسند الإمام أحمد','الإمام أحمد بن حنبل','ahmad',1374,5404061),
+  HadithBook('darimi','سنن الدارمي','الإمام عبد الله الدارمي','darimi',3406,7466042),
+  HadithBook('adab','الأدب المفرد','الإمام محمد بن إسماعيل البخاري','adab',1322,4051108),
+  HadithBook('riyadussalihin','رياض الصالحين','الإمام يحيى بن شرف النووي','riyadussalihin',1896,5173967),
+  HadithBook('shamail','الشمائل المحمدية','الإمام محمد بن عيسى الترمذي','shamail',402,1230369),
+  HadithBook('bulugh','بلوغ المرام','الإمام أحمد بن علي ابن حجر العسقلاني','bulugh',1557,3978055),
+  HadithBook('mishkat','مشكاة المصابيح','الإمام محمد بن عبد الله الخطيب التبريزي','mishkat',5306,15575347),
+  HadithBook('nawawi40','الأربعون النووية','الإمام يحيى بن شرف النووي','nawawi40',42,169258),
+  HadithBook('qudsi40','الأربعون القدسية','أحاديث قدسية مختارة','qudsi40',40,191246),
+  HadithBook('shahwaliullah40','أربعون شاه ولي الله','الإمام شاه ولي الله الدهلوي','shahwaliullah40',40,32024),
 ];
 class Hadith {
   final String number, text, explanation, searchText, chapter;
@@ -186,7 +186,7 @@ class _DownloadBookPageState extends State<DownloadBookPage>{
  Future<void> remove() async {await BookStorage.delete(widget.book);if(mounted)setState(() { downloaded=false; });}
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.book.name)),body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440),child:Padding(padding:const EdgeInsets.all(22),child:Column(mainAxisSize:MainAxisSize.min,children:[
   const Icon(Icons.menu_book_rounded,size:76,color:Color(0xFFD8B66F)),const SizedBox(height:16),Text(widget.book.name,style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:8),Text(widget.book.author),
-  const SizedBox(height:20),Text('عدد الأحاديث في المصدر: ${widget.book.expectedCount.toString()} حديثًا'),
+  const SizedBox(height:20),Text('عدد الأحاديث: ${widget.book.expectedCount} • حجم التنزيل: ${(widget.book.expectedBytes / (1024 * 1024)).toStringAsFixed(2)} MB'),
   if(widget.book.id=='musnad_ahmad')const Padding(padding:EdgeInsets.only(top:8),child:Text('تنبيه: هذه النسخة تحتوي 1,374 حديثًا فقط في 8 كتب، ولا تمثل مسند أحمد كاملًا.',textAlign:TextAlign.center,style:TextStyle(color:Colors.orange,height:1.5))),
   const SizedBox(height:18),
   if(checking)const CircularProgressIndicator()
