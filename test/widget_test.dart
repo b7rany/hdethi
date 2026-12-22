@@ -52,7 +52,7 @@ void main() {
     expect(find.text('صحيح البخاري'), findsOneWidget);
     expect(find.text('صحيح مسلم'), findsOneWidget);
     expect(find.text('سنن أبي داود'), findsOneWidget);
-    expect(find.text('جامع الترمذي'), findsNothing);
+    expect(find.text('جامع الترمذي'), findsOneWidget);
   });
 
   testWidgets('home exposes book filtering and direct hadith search', (tester) async {
