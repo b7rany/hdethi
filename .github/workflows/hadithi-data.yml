@@ -35,7 +35,7 @@ jobs:
           TAG="hadith-data-v1.1.0"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "Hadithi data v1.1.0" \
-              --notes "Per-collection Arabic JSON generated from Jaguar16/open-hadith-data v1.1.0. English translations are not used."
+              --notes "Bundled standard Arabic JSON editions for 17 books from Jaguar16/open-hadith-data v1.1.0, plus optional expanded editions for nine books from the repository's checked-in Open-Hadith-Data CSV sources. English translations are not used; source licenses are preserved."
           fi
           for file in data/hadith_v1/*.json data/hadith_v1/DATA_LICENSE.md; do
             name="$(basename "$file")"
