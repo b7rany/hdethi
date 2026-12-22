@@ -49,6 +49,50 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Generate Android platform files
+        run: flutter create --platforms=android --project-name hadithi .
+
+      - name: Preserve app icon and configure Android manifest
+        run: |
+          python -m pip install --quiet Pillow
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          source_path = Path("assets/app_icon.png")
+          if not source_path.is_file():
+              raise SystemExit("Missing approved icon: assets/app_icon.png")
+          source = Image.open(source_path).convert("RGBA")
+          if source.width != source.height:
+              raise SystemExit("The approved app icon must be square.")
+          res = Path("android/app/src/main/res")
+          sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          for density, size in sizes.items():
+              folder = res / f"mipmap-{density}"
+              folder.mkdir(parents=True, exist_ok=True)
+              icon = source.resize((size, size), Image.Resampling.LANCZOS)
+              icon.save(folder / "ic_launcher.png", format="PNG", optimize=True)
+              icon.save(folder / "ic_launcher_round.png", format="PNG", optimize=True)
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          if not any(node.tag == "uses-permission" and node.get(android+"name") == "android.permission.INTERNET" for node in root):
+              permission = ET.Element("uses-permission")
+              permission.set(android+"name", "android.permission.INTERNET")
+              root.insert(0, permission)
+          app = root.find("application")
+          if app is not None:
+              app.set(android+"label", "حديثي")
+              embedding = next((node for node in app.findall("meta-data") if node.get(android+"name") == "flutterEmbedding"), None)
+              if embedding is None:
+                  embedding = ET.SubElement(app, "meta-data")
+                  embedding.set(android+"name", "flutterEmbedding")
+              embedding.set(android+"value", "2")
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          PY
+
       - name: Install dependencies
         run: flutter pub get
 
