@@ -88,8 +88,8 @@ def inspect_samt(path: Path) -> dict[str, Any]:
         first_record = None
         if first_path:
             import gzip
-            with gzip.open(z.open(first_path), "rt", encoding="utf-8") as stream:
-                first_record = json.loads(next(stream))
+            with gzip.GzipFile(fileobj=z.open(first_path), mode="rb") as stream:
+                first_record = json.loads(stream.readline().decode("utf-8"))
         return {
             "sample_record": first_record,
             "archive_entries": len(names),
