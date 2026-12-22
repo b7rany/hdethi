@@ -225,6 +225,7 @@ class _BookPageState extends State<BookPage> {
     final visible=q.isEmpty?items:items.where((h)=>normalize(h.searchText).contains(q)||h.number==q).toList();
     return Scaffold(appBar:AppBar(title:Text(widget.book.name)),body:Column(children:[
       Padding(padding:const EdgeInsets.all(12),child:TextField(controller:search,onChanged:(_)=>setState((){}),decoration:InputDecoration(hintText:'ابحث في أحاديث ${widget.book.name}',prefixIcon:const Icon(Icons.search),filled:true,fillColor:const Color(0xFF17362B),border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none)))),
+      if(widget.book.id=='musnad_ahmad')const Padding(padding:EdgeInsets.symmetric(horizontal:14,vertical:6),child:Text('تنبيه: بيانات هذا المصدر جزئية (1,374 حديثًا في 8 كتب)، ولا تمثل المسند كاملًا.',style:TextStyle(color:Colors.orange,height:1.5))),
       Expanded(child:loading?const Center(child:CircularProgressIndicator()):failed?const Center(child:Text('تعذر فتح بيانات هذا الكتاب.')):ListView.builder(itemCount:visible.length,itemBuilder:(context,index){final h=visible[index];return HadithTile(book:widget.book,hadith:h);})),
       if(!loading&&!failed)Padding(padding:const EdgeInsets.all(8),child:Text('${visible.length} حديث',style:const TextStyle(color:Color(0xFFB8C9BE)))),
     ]));
@@ -245,7 +246,7 @@ class HadithPage extends StatelessWidget {
   final HadithBook book; final Hadith hadith;
   const HadithPage({super.key,required this.book,required this.hadith});
   Future<void> toggleFavorite(BuildContext context) async {
-    final prefs=await SharedPreferences.getInstance();final key='favorites';final values=prefs.getStringList(key)??[];final id='$book.id:${hadith.number}';
+    final prefs=await SharedPreferences.getInstance();final key='favorites';final values=prefs.getStringList(key)??[];final id='${book.id}:${hadith.number}';
     if(values.contains(id)){values.remove(id);}else{values.add(id);}await prefs.setStringList(key,values);
     if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم تحديث المفضلة')));
   }
