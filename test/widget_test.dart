@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hadithi/main.dart';
@@ -31,4 +32,41 @@ void main() {
       expect(find.text(book.name), findsWidgets);
     }
   });
+  test('nested collection JSON parses Arabic hadiths and chapter names', () {
+    final parsed = parseCollection(jsonEncode({
+      'collection': {'id': 'fixture'},
+      'books': [
+        {
+          'chapters': [
+            {'chapter_number': 1, 'name_ar': 'باب النية'}
+          ],
+          'hadiths': [
+            {
+              'hadith_number': '1',
+              'chapter_number': 1,
+              'text_ar': 'إنما الأعمال بالنيات',
+              'matn_ar': 'الأعمال بالنيات'
+            }
+          ]
+        }
+      ]
+    }));
+    expect(parsed, hasLength(1));
+    expect(parsed.single.number, '1');
+    expect(parsed.single.text, 'إنما الأعمال بالنيات');
+    expect(parsed.single.chapter, 'باب النية');
+    expect(parsed.single.searchText, contains('الأعمال بالنيات'));
+  });
+
+  test('flat collection JSON parses the forty hadith collections', () {
+    final parsed = parseCollection(jsonEncode({
+      'collection': {'id': 'nawawi40'},
+      'hadiths': [
+        {'hadith_number': '1', 'text_ar': 'حديث الأربعين'}
+      ]
+    }));
+    expect(parsed, hasLength(1));
+    expect(parsed.single.text, 'حديث الأربعين');
+  });
+
 }
