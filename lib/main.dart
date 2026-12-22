@@ -136,10 +136,11 @@ class _HomePageState extends State<HomePage>{
      const SizedBox(height:10),
      if(visible.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد كتب مطابقة للبحث.')))
      else if(listMode) ...visible.map((b)=>Padding(padding:const EdgeInsets.only(bottom:8),child:_BookListTile(book:b)))
-     else ...[for(var i=0;i<visible.length;i+=3)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Expanded(child:_BookCard(book:visible[i])),const SizedBox(width:7),
-      Expanded(child:i+1<visible.length?_BookCard(book:visible[i+1]):const SizedBox()),const SizedBox(width:7),
-      Expanded(child:i+2<visible.length?_BookCard(book:visible[i+2]):const SizedBox()),
+     else ...[for(var i=0;i<visible.length;i+=4)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Expanded(child:_BookCard(book:visible[i])),const SizedBox(width:5),
+      Expanded(child:i+1<visible.length?_BookCard(book:visible[i+1]):const SizedBox()),const SizedBox(width:5),
+      Expanded(child:i+2<visible.length?_BookCard(book:visible[i+2]):const SizedBox()),const SizedBox(width:5),
+      Expanded(child:i+3<visible.length?_BookCard(book:visible[i+3]):const SizedBox()),
      ])],
      const SizedBox(height:14),
      FutureBuilder<SharedPreferences>(future:SharedPreferences.getInstance(),builder:(context,s){final id=s.data?.getString('last_hadith_id');final bid=s.data?.getString('last_book_id');if(id==null||bid==null)return const SizedBox.shrink();final b=books.firstWhere((x)=>x.id==bid,orElse:()=>books.first);return Card(child:ListTile(leading:const Icon(Icons.history,color:Color(0xFFD8B66F)),title:const Text('متابعة القراءة'),subtitle:Text('${b.name} • الحديث رقم $id'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookPage(book:b,initialHadithId:id)))));}),
