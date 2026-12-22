@@ -67,6 +67,12 @@ void main() {
     expect(find.text('ابحث عن كتاب أو مؤلف...'), findsOneWidget);
     expect(find.text('مدمجة'), findsOneWidget);
     expect(find.text('تنزيل منفصل'), findsOneWidget);
+    expect(find.text('الصحاح'), findsOneWidget);
+    expect(find.text('السنن'), findsOneWidget);
+    expect(find.text('المسانيد'), findsOneWidget);
+    expect(find.text('الموطآت'), findsOneWidget);
+    expect(find.text('المتون المختارة'), findsOneWidget);
+    expect(find.text('حديث اليوم'), findsOneWidget);
 
     await tester.tap(find.byTooltip('بحث في الأحاديث'));
     await tester.pumpAndSettle();
