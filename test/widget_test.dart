@@ -24,11 +24,11 @@ void main() {
     expect(normalizeSearchQuery('حديث ۱۲'), 'حديث 12');
   });
 
-  test('only Bukhari and Muslim are bundled', () {
-    expect(
-      books.where((book) => BookStorage.isBundled(book.id)).map((b) => b.id).toList(),
-      ['bukhari', 'muslim'],
-    );
+  test('all seventeen standard editions are bundled and nine expanded editions are available', () {
+    expect(books.every((book) => BookStorage.isBundled(book.id)), isTrue);
+    expect(books.where((book) => BookStorage.supportsExpanded(book.id)).length, 9);
+    expect(BookStorage.supportsExpanded('musnad_ahmad'), isTrue);
+    expect(BookStorage.supportsExpanded('adab'), isFalse);
   });
 
   testWidgets('home screen starts in list mode and can switch to four-column grid',
@@ -66,7 +66,7 @@ void main() {
 
     expect(find.text('ابحث عن كتاب أو مؤلف...'), findsOneWidget);
     expect(find.text('مدمجة'), findsOneWidget);
-    expect(find.text('تنزيل منفصل'), findsOneWidget);
+    expect(find.text('نسخة موسعة'), findsOneWidget);
     expect(find.text('الصحاح'), findsOneWidget);
     expect(find.text('السنن'), findsOneWidget);
     expect(find.text('المسانيد'), findsOneWidget);
@@ -105,6 +105,7 @@ void main() {
     expect(parsed.single.text, 'إنما الأعمال بالنيات');
     expect(parsed.single.chapter, 'باب النية');
     expect(parsed.single.searchText, contains('الأعمال بالنيات'));
+    expect(parsed.single.explanation, isEmpty);
   });
 
   test('flat collection JSON parses the forty hadith collections', () {
