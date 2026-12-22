@@ -239,20 +239,49 @@ class HadithTile extends StatelessWidget {
   ]))));
 }
 
-class HadithPage extends StatelessWidget {
-  final HadithBook book; final Hadith hadith;
-  const HadithPage({super.key,required this.book,required this.hadith});
-  Future<void> toggleFavorite(BuildContext context) async {
-    final prefs=await SharedPreferences.getInstance();final key='favorites';final values=prefs.getStringList(key)??[];final id='${book.id}:${hadith.number}';
-    if(values.contains(id)){values.remove(id);}else{values.add(id);}await prefs.setStringList(key,values);
-    if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم تحديث المفضلة')));
-  }
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text('${book.name} • ${hadith.number}'),actions:[IconButton(icon:const Icon(Icons.bookmark_add_outlined),onPressed:()=>toggleFavorite(context)),IconButton(icon:const Icon(Icons.copy),onPressed:()=>Clipboard.setData(ClipboardData(text:hadith.text)))]),body:ListView(padding:const EdgeInsets.all(20),children:[
-    Text(book.name,style:const TextStyle(color:Color(0xFFD8B66F),fontWeight:FontWeight.bold)),
-    const SizedBox(height:18),ValueListenableBuilder<double>(valueListenable:readingFontSize,builder:(context,size,_)=>Text(hadith.text,style:TextStyle(fontSize:size,height:2.1,color:Theme.of(context).brightness==Brightness.dark?const Color(0xFFF4EBD8):const Color(0xFF263B30)))),
-    if(hadith.explanation.isNotEmpty)...[const SizedBox(height:28),const Divider(color:Color(0xFF476454)),const Text('الشرح الوارد في المصدر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold,color:Color(0xFFD8B66F))),const SizedBox(height:10),ValueListenableBuilder<double>(valueListenable:readingFontSize,builder:(context,size,_)=>Text(hadith.explanation,style:TextStyle(fontSize:size-2,height:1.9,color:Theme.of(context).brightness==Brightness.dark?const Color(0xFFE0D2B5):const Color(0xFF39483E))))],
-    const SizedBox(height:24),const Text('تنبيه: الشرح المعروض هو النص المرفق مع قاعدة البيانات، وليس حكمًا حديثيًا مستقلًا.',style:TextStyle(color:Color(0xFFB8C9BE),height:1.6)),
-  ]));
+class HadithPage extends StatefulWidget {
+ final HadithBook book; final Hadith hadith;
+ const HadithPage({super.key,required this.book,required this.hadith});
+ @override State<HadithPage> createState()=>_HadithPageState();
+}
+class _HadithPageState extends State<HadithPage>{
+ bool favorite=false,loadingFavorite=true;
+ String get favoriteId=>'\${widget.book.id}:\${widget.hadith.number}';
+ @override void initState(){super.initState();loadFavorite();}
+ Future<void> loadFavorite() async {final p=await SharedPreferences.getInstance();if(mounted)setState(()=>favorite=(p.getStringList('favorites')??[]).contains(favoriteId));if(mounted)setState(()=>loadingFavorite=false);}
+ Future<void> toggleFavorite() async {
+  final p=await SharedPreferences.getInstance();final values=p.getStringList('favorites')??[];
+  if(values.contains(favoriteId)){values.remove(favoriteId);}else{values.add(favoriteId);}
+  await p.setStringList('favorites',values);if(mounted)setState(()=>favorite=values.contains(favoriteId));
+  if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(favorite?'أضيف الحديث إلى المفضلة':'أزيل الحديث من المفضلة')));
+ }
+ String get shareText=>'\${widget.book.name}\\nالحديث رقم \${widget.hadith.number}\\n\\n\${widget.hadith.text}\\n\\nالمصدر: تطبيق حديثي';
+ Future<void> copyHadith() async {await Clipboard.setData(ClipboardData(text:shareText));if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('نُسخ الحديث مع اسم الكتاب ورقمه')));}
+ Future<void> shareHadith() async {await Share.share(shareText,subject:'حديث من \${widget.book.name}');}
+ @override Widget build(BuildContext context)=>Scaffold(
+  appBar:AppBar(title:Text('\${widget.book.name} • \${widget.hadith.number}'),actions:[
+   IconButton(tooltip:'مشاركة الحديث',icon:const Icon(Icons.share_outlined),onPressed:shareHadith),
+   IconButton(tooltip:'نسخ الحديث',icon:const Icon(Icons.copy),onPressed:copyHadith),
+   IconButton(tooltip:favorite?'إزالة من المفضلة':'إضافة إلى المفضلة',icon:Icon(favorite?Icons.bookmark:Icons.bookmark_border),onPressed:loadingFavorite?null:toggleFavorite),
+  ]),
+  body:ListView(padding:const EdgeInsets.fromLTRB(20,18,20,28),children:[
+   Row(children:[Expanded(child:Text(widget.book.name,style:const TextStyle(color:Color(0xFFD8B66F),fontWeight:FontWeight.bold))),Text('رقم \${widget.hadith.number}',style:Theme.of(context).textTheme.labelLarge)]),
+   if(widget.hadith.chapter.isNotEmpty)...[const SizedBox(height:14),Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(12)),child:Text('الباب: \${widget.hadith.chapter}',style:const TextStyle(fontWeight:FontWeight.w600)))],
+   const SizedBox(height:22),
+   ValueListenableBuilder<double>(valueListenable:readingFontSize,builder:(context,size,_)=>Text(widget.hadith.text,style:TextStyle(fontSize:size,height:2.15,color:Theme.of(context).brightness==Brightness.dark?const Color(0xFFF4EBD8):const Color(0xFF263B30)))),
+   if(widget.hadith.explanation.isNotEmpty)...[const SizedBox(height:28),const Divider(),const Text('الشرح الوارد في المصدر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold,color:Color(0xFFD8B66F))),const SizedBox(height:10),ValueListenableBuilder<double>(valueListenable:readingFontSize,builder:(context,size,_)=>Text(widget.hadith.explanation,style:TextStyle(fontSize:size-2,height:1.9,color:Theme.of(context).brightness==Brightness.dark?const Color(0xFFE0D2B5):const Color(0xFF39483E))))],
+   const SizedBox(height:26),
+   Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Text('أدوات القراءة',style:TextStyle(fontWeight:FontWeight.bold)),
+    const SizedBox(height:8),
+    ValueListenableBuilder<double>(valueListenable:readingFontSize,builder:(context,size,_)=>Row(children:[
+     const Icon(Icons.text_decrease),Expanded(child:Slider(min:16,max:32,divisions:8,value:size,onChanged:(v)async{readingFontSize.value=v;final p=await SharedPreferences.getInstance();await p.setDouble('reading_font_size',v);})),const Icon(Icons.text_increase),const SizedBox(width:6),Text(size.toInt().toString()),
+    ])),
+   ]))),
+   const SizedBox(height:12),
+   const Text('تنبيه: الشرح المعروض هو النص المرفق مع قاعدة البيانات، وليس حكمًا حديثيًا مستقلًا.',style:TextStyle(color:Color(0xFFB8C9BE),height:1.7)),
+  ]),
+ );
 }
 
 class SettingsPage extends StatelessWidget {
