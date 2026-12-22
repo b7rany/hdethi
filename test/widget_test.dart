@@ -15,6 +15,11 @@ void main() {
     expect(books.last.name, 'أربعون شاه ولي الله');
   });
 
+  test('search normalization strips tashkeel and converts Arabic digits', () {
+    expect(normalizeSearchQuery('الْحَدِيثُ ١٢٣'), 'الحديث 123');
+    expect(normalizeSearchQuery('حديث ۱۲'), 'حديث 12');
+  });
+
   test('only Bukhari and Muslim are bundled', () {
     expect(
       books.where((book) => BookStorage.isBundled(book.id)).map((b) => b.id).toList(),
