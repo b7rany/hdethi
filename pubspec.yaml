@@ -9,7 +9,6 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  csv: ^6.0.0
   shared_preferences: ^2.3.2
   http: ^1.2.2
   path_provider: ^2.1.4
@@ -20,5 +19,4 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - data/raw/bukhari/
-    - data/raw/muslim/
+    - data/hadith_v1/
