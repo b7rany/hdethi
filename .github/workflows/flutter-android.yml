@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Prepare pinned hadith JSON assets
+        run: python3 scripts/prepare_hadith_data.py
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:

@@ -1,7 +1,7 @@
 name: hadithi
 description: تطبيق حديثي لقراءة كتب السنة النبوية والبحث فيها دون إنترنت.
 publish_to: "none"
-version: 1.0.0+1
+version: 1.1.0+2
 environment:
   sdk: ">=3.3.0 <4.0.0"
 dependencies:
@@ -9,10 +9,10 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  csv: ^6.0.0
   shared_preferences: ^2.3.2
   http: ^1.2.2
   path_provider: ^2.1.4
+  share_plus: ^10.1.4
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -20,5 +20,5 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - data/raw/bukhari/
-    - data/raw/muslim/
+    - data/hadith_v1/bukhari.json
+    - data/hadith_v1/muslim.json

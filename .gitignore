@@ -1,0 +1,13 @@
+# Flutter/Dart generated files
+.dart_tool/
+.packages
+.pub-cache/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Generated per-book JSON payloads; produced by scripts/prepare_hadith_data.py
+/data/hadith_v1/
+
+# Generated Android platform files in CI
+/android/
