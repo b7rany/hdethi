@@ -285,12 +285,34 @@ class _HadithPageState extends State<HadithPage>{
  );
 }
 
+class DownloadsPage extends StatefulWidget {
+ const DownloadsPage({super.key});
+ @override State<DownloadsPage> createState()=>_DownloadsPageState();
+}
+class _DownloadsPageState extends State<DownloadsPage>{
+ late Future<List<HadithBook>> future;
+ @override void initState(){super.initState();future=load();}
+ Future<List<HadithBook>> load() async {final found=<HadithBook>[];for(final b in books){if(!BookStorage.isBundled(b.id)&&await BookStorage.isDownloaded(b))found.add(b);}return found;}
+ Future<void> remove(HadithBook book) async {await BookStorage.delete(book);if(mounted)setState(()=>future=load());}
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('إدارة التنزيلات')),body:FutureBuilder<List<HadithBook>>(future:future,builder:(context,s){
+  if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+  final saved=s.data??[];
+  if(saved.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('لا توجد كتب إضافية محفوظة حاليًا. نزّل الكتب من القائمة الرئيسية لتقرأها دون إنترنت.',textAlign:TextAlign.center,style:TextStyle(height:1.7))));
+  final total=saved.fold<int>(0,(sum,b)=>sum+b.expectedBytes);
+  return Column(children:[
+   Padding(padding:const EdgeInsets.all(14),child:Card(child:ListTile(leading:const Icon(Icons.storage),title:Text('\${saved.length} كتاب محفوظ'),subtitle:Text('الحجم التقريبي: \${(total/1048576).toStringAsFixed(1)} MB')))),
+   Expanded(child:ListView.builder(itemCount:saved.length,itemBuilder:(context,i){final b=saved[i];return Card(child:ListTile(leading:const Icon(Icons.offline_pin,color:Colors.green),title:Text(b.name),subtitle:Text('\${(b.expectedBytes/1048576).toStringAsFixed(1)} MB • \${b.expectedCount} حديث'),trailing:IconButton(tooltip:'حذف التنزيل',icon:const Icon(Icons.delete_outline),onPressed:()=>showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(title:const Text('حذف الكتاب؟'),content:Text('سيُحذف \${b.name} من الجهاز، ويمكن تنزيله مجددًا لاحقًا.'),actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('إلغاء')),FilledButton(onPressed:(){Navigator.pop(dialogContext);remove(b);},child:const Text('حذف'))])))));})),
+  ]);
+ }));
+}
+
 class SettingsPage extends StatelessWidget {
  const SettingsPage({super.key});
  Future<void> saveMode(bool dark) async {appThemeMode.value=dark?ThemeMode.dark:ThemeMode.light;final p=await SharedPreferences.getInstance();await p.setBool('dark_mode',dark);}
  Future<void> saveFont(double size) async {readingFontSize.value=size;final p=await SharedPreferences.getInstance();await p.setDouble('reading_font_size',size);}
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('الإعدادات')),body:ListView(padding:const EdgeInsets.all(18),children:[
   ValueListenableBuilder<ThemeMode>(valueListenable:appThemeMode,builder:(context,mode,_)=>SwitchListTile(title:const Text('الوضع الليلي'),subtitle:const Text('التبديل بين المظهر الداكن والنهاري'),value:mode==ThemeMode.dark,onChanged:saveMode)),
+  Card(child:ListTile(leading:const Icon(Icons.download_for_offline),title:const Text('إدارة الكتب المنزّلة'),subtitle:const Text('عرض مساحة الكتب المحفوظة وحذف ما لا تحتاجه'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DownloadsPage())))),
   const Divider(),const ListTile(title:Text('حجم خط القراءة'),subtitle:Text('تحكم بحجم نص الحديث والشرح')),
   ValueListenableBuilder<double>(valueListenable:readingFontSize,builder:(context,size,_)=>Column(children:[Slider(min:16,max:32,divisions:8,value:size,onChanged:saveFont),Text('معاينة حجم الخط',style:TextStyle(fontSize:size))])),
   const Divider(),const ListTile(leading:Icon(Icons.offline_pin),title:Text('العمل دون إنترنت'),subtitle:Text('البخاري ومسلم مدمجان. نزّل أي كتاب آخر منفردًا لحفظه على جهازك.')),
