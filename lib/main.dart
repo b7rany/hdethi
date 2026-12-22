@@ -494,7 +494,6 @@ class _GlobalSearchPageState extends State<GlobalSearchPage>{
  }
  @override void dispose(){controller.dispose();super.dispose();}
  @override Widget build(BuildContext context){
-  final bundled=books.where((b)=>BookStorage.isBundled(b.id)).length;
   return Scaffold(appBar:AppBar(title:const Text('البحث في الأحاديث')),body:Column(children:[
    Padding(padding:const EdgeInsets.fromLTRB(12,12,12,6),child:TextField(controller:controller,onSubmitted:(_)=>searchAll(),textInputAction:TextInputAction.search,decoration:InputDecoration(hintText:'كلمة أو عبارة أو رقم حديث',prefixIcon:const Icon(Icons.search),suffixIcon:IconButton(tooltip:'مسح البحث',icon:const Icon(Icons.close),onPressed:()=>setState((){controller.clear();searched=false;results.clear();})),border:OutlineInputBorder(borderRadius:BorderRadius.circular(14))))),
    Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:Row(children:[const Text('نطاق البحث: '),Expanded(child:DropdownButton<String?>(isExpanded:true,value:selectedBook,hint:const Text('كل الكتب المتاحة'),items:[const DropdownMenuItem<String?>(value:null,child:Text('كل الكتب المتاحة')),for(final book in books)DropdownMenuItem<String?>(value:book.id,child:Text(book.name))],onChanged:(v)=>setState(()=>selectedBook=v))),IconButton(onPressed:searching?null:searchAll,tooltip:'ابدأ البحث',icon:const Icon(Icons.search))])),
