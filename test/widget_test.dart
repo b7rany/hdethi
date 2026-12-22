@@ -13,6 +13,10 @@ void main() {
     expect(books.any((book) => book.id == 'adab'), isTrue);
     expect(books.any((book) => book.id == 'shahwaliullah40'), isTrue);
     expect(books.last.name, 'أربعون شاه ولي الله');
+    expect(books.first.category, 'الصحاح');
+    expect(books[2].category, 'السنن');
+    expect(books[7].category, 'المسانيد');
+    expect(books[6].category, 'الموطآت');
   });
 
   test('search normalization strips tashkeel and converts Arabic digits', () {
