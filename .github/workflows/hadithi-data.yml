@@ -26,7 +26,7 @@ jobs:
 
       - name: Publish per-book JSON assets
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           TAG="hadith-data-v1.1.0"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
