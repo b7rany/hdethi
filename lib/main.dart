@@ -163,6 +163,7 @@ class _HomePageState extends State<HomePage>{
     const SizedBox(height:14),
     FutureBuilder<SharedPreferences>(future:SharedPreferences.getInstance(),builder:(context,s){final id=s.data?.getString('last_hadith_id');final bid=s.data?.getString('last_book_id');if(id==null||bid==null)return const SizedBox.shrink();final book=books.firstWhere((x)=>x.id==bid,orElse:()=>books.first);return Card(child:ListTile(leading:const Icon(Icons.history,color:Color(0xFFD8B66F)),title:const Text('متابعة القراءة'),subtitle:Text('${book.name} • الحديث رقم $id'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookPage(book:book,initialHadithId:id)))));}),
     Card(child:ListTile(leading:const Icon(Icons.bookmark_outline,color:Color(0xFFD8B66F)),title:const Text('الأحاديث المفضلة'),subtitle:const Text('ارجع إلى الأحاديث التي حفظتها'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage())))),
+    Card(child:ListTile(leading:const Icon(Icons.history,color:Color(0xFFD8B66F)),title:const Text('سجل القراءة'),subtitle:const Text('الأحاديث التي فتحتها مؤخرًا'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ReadingHistoryPage())))),
     const Center(child:Text('إعداد وبرمجة طارق البحراني',style:TextStyle(color:Color(0xFF82988C),fontSize:12))),
    ]));
  }
@@ -301,7 +302,7 @@ class _BookPageState extends State<BookPage> {
 class HadithTile extends StatelessWidget {
   final HadithBook book; final Hadith hadith;
   const HadithTile({super.key,required this.book,required this.hadith});
-  @override Widget build(BuildContext context)=>Card(margin:const EdgeInsets.fromLTRB(12,4,12,8),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:() async {final p=await SharedPreferences.getInstance();await p.setString('last_book_id',book.id);await p.setString('last_hadith_id',hadith.number);if(context.mounted)Navigator.push(context,MaterialPageRoute(builder:(_)=>HadithPage(book:book,hadith:hadith)));},child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+  @override Widget build(BuildContext context)=>Card(margin:const EdgeInsets.fromLTRB(12,4,12,8),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:() async {final p=await SharedPreferences.getInstance();await p.setString('last_book_id',book.id);await p.setString('last_hadith_id',hadith.number);final history=p.getStringList('reading_history')??[];final key='${book.id}:${hadith.number}';history.remove(key);history.insert(0,key);await p.setStringList('reading_history',history.take(100).toList());if(context.mounted)Navigator.push(context,MaterialPageRoute(builder:(_)=>HadithPage(book:book,hadith:hadith)));},child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Row(children:[Text('حديث رقم ${hadith.number}',style:const TextStyle(color:Color(0xFFD8B66F),fontWeight:FontWeight.bold)),const Spacer(),const Icon(Icons.open_in_new,size:16,color:Color(0xFFB8C9BE))]),
     if(hadith.chapter.isNotEmpty)Padding(padding:const EdgeInsets.only(top:5),child:Text(hadith.chapter,style:const TextStyle(fontSize:12,color:Color(0xFFB8C9BE)))),
     const SizedBox(height:10),Text(hadith.text,maxLines:4,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:17,height:1.9,color:Color(0xFFF4EBD8))),
@@ -457,6 +458,43 @@ class _GlobalSearchPageState extends State<GlobalSearchPage>{
   ]));
  }
 }
+class ReadingHistoryPage extends StatefulWidget {
+ const ReadingHistoryPage({super.key});
+ @override State<ReadingHistoryPage> createState()=>_ReadingHistoryPageState();
+}
+class _ReadingHistoryPageState extends State<ReadingHistoryPage> {
+ List<({HadithBook book,Hadith hadith})> entries=[];
+ bool loading=true;
+ @override void initState(){super.initState();load();}
+ Future<void> load() async {
+  final prefs=await SharedPreferences.getInstance();
+  final ids=prefs.getStringList('reading_history')??[];
+  final found=<({HadithBook book,Hadith hadith})>[];
+  for(final id in ids){
+   final parts=id.split(':');if(parts.length!=2)continue;
+   final index=books.indexWhere((b)=>b.id==parts.first);if(index<0)continue;
+   final book=books[index];
+   try{
+    if(!await BookStorage.isDownloaded(book))continue;
+    final parsed=parseCollection(await BookStorage.read(book,BookStorage.filename(book)));
+    final at=parsed.indexWhere((h)=>h.number==parts[1]);
+    if(at>=0)found.add((book:book,hadith:parsed[at]));
+   }catch(_){}
+  }
+  if(mounted)setState(()=>entries=found);
+  if(mounted)setState(()=>loading=false);
+ }
+ Future<void> clear() async {
+  final prefs=await SharedPreferences.getInstance();
+  await prefs.remove('reading_history');
+  if(mounted)setState(()=>entries=[]);
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+  appBar:AppBar(title:const Text('سجل القراءة'),actions:[IconButton(tooltip:'مسح السجل',onPressed:entries.isEmpty?null:()=>showDialog<void>(context:context,builder:(ctx)=>AlertDialog(title:const Text('مسح سجل القراءة؟'),content:const Text('سيُمسح سجل الأحاديث التي فتحتها من هذا الجهاز.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('إلغاء')),FilledButton(onPressed:(){Navigator.pop(ctx);clear();},child:const Text('مسح'))])),icon:const Icon(Icons.delete_outline))]),
+  body:loading?const Center(child:CircularProgressIndicator()):entries.isEmpty?const Center(child:Text('لا يوجد سجل قراءة بعد.')):ListView(children:entries.map((e)=>HadithTile(book:e.book,hadith:e.hadith)).toList()),
+ );
+}
+
 class FavoritesPage extends StatefulWidget {const FavoritesPage({super.key});@override State<FavoritesPage> createState()=>_FavoritesPageState();}
 class _FavoritesPageState extends State<FavoritesPage>{
  List<({HadithBook book,Hadith hadith})> saved=[];bool loading=true;
