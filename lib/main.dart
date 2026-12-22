@@ -24,7 +24,7 @@ const books = <HadithBook>[
   HadithBook('tirmidhi','جامع الترمذي','الإمام محمد بن عيسى الترمذي','tirmidhi',3954),
   HadithBook('nasai','سنن النسائي','الإمام أحمد بن شعيب النسائي','nasai',5754),
   HadithBook('ibn_majah','سنن ابن ماجه','الإمام محمد بن يزيد ابن ماجه','ibnmajah',4339),
-  HadithBook('muwatta_malik','موطأ الإمام مالك','الإمام مالك بن أنس','malik',1834),
+  HadithBook('muwatta_malik','موطأ الإمام مالك','الإمام مالك بن أنس','malik',1846),
   HadithBook('musnad_ahmad','مسند الإمام أحمد','الإمام أحمد بن حنبل','ahmad',1374),
   HadithBook('darimi','سنن الدارمي','الإمام عبد الله الدارمي','darimi',3406),
   HadithBook('adab','الأدب المفرد','الإمام محمد بن إسماعيل البخاري','adab',1322),
