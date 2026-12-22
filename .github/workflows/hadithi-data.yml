@@ -1,0 +1,63 @@
+name: Hadithi data migration and Android build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "feature/hadith-data-v1-17"]
+    paths:
+      - "scripts/prepare_hadith_data.py"
+      - ".github/workflows/hadithi-data.yml"
+      - "lib/**"
+      - "pubspec.yaml"
+      - "test/**"
+
+permissions:
+  contents: write
+
+jobs:
+  prepare-data-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare pinned 17-book data
+        run: python3 scripts/prepare_hadith_data.py
+
+      - name: Publish per-book JSON assets
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          TAG="hadith-data-v1.1.0"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" data/hadith_v1/*.json data/hadith_v1/DATA_LICENSE.md \
+              --title "Hadithi data v1.1.0" \
+              --notes "Per-collection Arabic JSON generated from Jaguar16/open-hadith-data v1.1.0. English translations are not used."
+          else
+            gh release upload "$TAG" data/hadith_v1/*.json data/hadith_v1/DATA_LICENSE.md --clobber
+          fi
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hadithi-android-apk-data-v1
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
