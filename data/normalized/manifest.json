@@ -1,0 +1,196 @@
+{
+  "format_version": 1,
+  "language": "ar",
+  "attribution": [
+    {
+      "source": "samt-qa/open-hadith-data",
+      "url": "https://github.com/samt-qa/open-hadith-data",
+      "license": "CC BY 4.0 for structured data/corrections; classical Arabic hadith texts are public domain"
+    },
+    {
+      "source": "Jaguar16/open-hadith-data",
+      "url": "https://github.com/Jaguar16/open-hadith-data",
+      "license": "CC0 for structured data and Arabic hadith texts; English translations are excluded"
+    }
+  ],
+  "collections": {
+    "bukhari": {
+      "records": 7481,
+      "missing_text": 0,
+      "missing_ids": [],
+      "compressed_bytes": 1832647,
+      "path": "bukhari.jsonl.gz",
+      "source_file": "samt/bukhari.jsonl.gz",
+      "vowelled": false
+    },
+    "muslim": {
+      "records": 7733,
+      "missing_text": 0,
+      "missing_ids": [],
+      "compressed_bytes": 1574490,
+      "path": "muslim.jsonl.gz",
+      "source_file": "samt/muslim.jsonl.gz",
+      "vowelled": false
+    },
+    "abudawud": {
+      "records": 5274,
+      "missing_text": 0,
+      "missing_ids": [],
+      "compressed_bytes": 1154192,
+      "path": "abudawud.jsonl.gz",
+      "source_file": "samt/abudawud.jsonl.gz",
+      "vowelled": false
+    },
+    "tirmidhi": {
+      "records": 4344,
+      "missing_text": 8,
+      "missing_ids": [
+        "tirmidhi:2086",
+        "tirmidhi:2088",
+        "tirmidhi:2089",
+        "tirmidhi:2153",
+        "tirmidhi:2154",
+        "tirmidhi:2161",
+        "tirmidhi:2300",
+        "tirmidhi:2439"
+      ],
+      "compressed_bytes": 1146382,
+      "path": "tirmidhi.jsonl.gz",
+      "source_file": "samt/tirmidhi.jsonl.gz",
+      "vowelled": false
+    },
+    "nasai": {
+      "records": 5765,
+      "missing_text": 0,
+      "missing_ids": [],
+      "compressed_bytes": 1067845,
+      "path": "nasai.jsonl.gz",
+      "source_file": "samt/nasai.jsonl.gz",
+      "vowelled": false
+    },
+    "ibnmajah": {
+      "records": 4341,
+      "missing_text": 0,
+      "missing_ids": [],
+      "compressed_bytes": 816346,
+      "path": "ibnmajah.jsonl.gz",
+      "source_file": "samt/ibnmajah.jsonl.gz",
+      "vowelled": false
+    },
+    "malik": {
+      "records": 1903,
+      "missing_text": 0,
+      "missing_ids": [],
+      "compressed_bytes": 460485,
+      "path": "malik.jsonl.gz",
+      "source_file": "samt/malik.jsonl.gz",
+      "vowelled": false
+    },
+    "ahmad": {
+      "records": 27768,
+      "missing_text": 11,
+      "missing_ids": [
+        "ahmad:2331",
+        "ahmad:3770",
+        "ahmad:4040",
+        "ahmad:4202",
+        "ahmad:6116",
+        "ahmad:7047",
+        "ahmad:13808",
+        "ahmad:16420",
+        "ahmad:18560",
+        "ahmad:19235",
+        "ahmad:26615"
+      ],
+      "compressed_bytes": 5280853,
+      "path": "ahmad.jsonl.gz",
+      "source_file": "samt/ahmad.jsonl.gz",
+      "vowelled": false
+    },
+    "darimi": {
+      "records": 3545,
+      "missing_text": 0,
+      "missing_ids": [],
+      "compressed_bytes": 607493,
+      "path": "darimi.jsonl.gz",
+      "source_file": "samt/darimi.jsonl.gz",
+      "vowelled": false
+    },
+    "adabmufrad": {
+      "records": 1324,
+      "missing_text": 0,
+      "missing_ids": [],
+      "compressed_bytes": 263114,
+      "path": "adabmufrad.jsonl.gz",
+      "source_file": "samt/adabmufrad.jsonl.gz",
+      "vowelled": false
+    },
+    "riyadussalihin": {
+      "records": 1896,
+      "missing_text": 0,
+      "missing_ids": [],
+      "compressed_bytes": 382603,
+      "path": "riyadussalihin.jsonl.gz",
+      "source_file": "jaguar/riyadussalihin.json",
+      "vowelled": "source-provided/mixed"
+    },
+    "shamail": {
+      "records": 402,
+      "missing_text": 0,
+      "missing_ids": [],
+      "compressed_bytes": 134883,
+      "path": "shamail.jsonl.gz",
+      "source_file": "jaguar/shamail.json",
+      "vowelled": "source-provided/mixed"
+    },
+    "bulugh": {
+      "records": 1557,
+      "missing_text": 0,
+      "missing_ids": [],
+      "compressed_bytes": 483060,
+      "path": "bulugh.jsonl.gz",
+      "source_file": "jaguar/bulugh.json",
+      "vowelled": "source-provided/mixed"
+    },
+    "mishkat": {
+      "records": 5306,
+      "missing_text": 0,
+      "missing_ids": [],
+      "compressed_bytes": 1462481,
+      "path": "mishkat.jsonl.gz",
+      "source_file": "jaguar/mishkat.json",
+      "vowelled": "source-provided/mixed"
+    },
+    "nawawi40": {
+      "records": 42,
+      "missing_text": 0,
+      "missing_ids": [],
+      "compressed_bytes": 18522,
+      "path": "nawawi40.jsonl.gz",
+      "source_file": "jaguar/nawawi40.json",
+      "vowelled": "source-provided/mixed"
+    },
+    "qudsi40": {
+      "records": 40,
+      "missing_text": 0,
+      "missing_ids": [],
+      "compressed_bytes": 19509,
+      "path": "qudsi40.jsonl.gz",
+      "source_file": "jaguar/qudsi40.json",
+      "vowelled": "source-provided/mixed"
+    },
+    "shahwaliullah40": {
+      "records": 40,
+      "missing_text": 0,
+      "missing_ids": [],
+      "compressed_bytes": 2973,
+      "path": "shahwaliullah40.jsonl.gz",
+      "source_file": "jaguar/shahwaliullah40.json",
+      "vowelled": "source-provided/mixed"
+    }
+  },
+  "total_records": 78761,
+  "complete_text_records": 78742,
+  "missing_text_records": 19,
+  "quality_status": "incomplete_missing_text"
+}
