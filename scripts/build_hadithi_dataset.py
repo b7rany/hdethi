@@ -95,7 +95,16 @@ def from_jaguar(book: str, filename: str) -> tuple[list[dict], dict]:
     return records, {"source_file": f"jaguar/{filename}", "vowelled": "source-provided/mixed"}
 
 def main() -> None:
-    manifest = {"format_version": 1, "language": "ar", "collections": {}, "total_records": 0}
+    manifest = {
+        "format_version": 1,
+        "language": "ar",
+        "attribution": [
+            {"source": "samt-qa/open-hadith-data", "url": "https://github.com/samt-qa/open-hadith-data", "license": "CC BY 4.0 for structured data/corrections; classical Arabic hadith texts are public domain"},
+            {"source": "Jaguar16/open-hadith-data", "url": "https://github.com/Jaguar16/open-hadith-data", "license": "CC0 for structured data and Arabic hadith texts; English translations are excluded"},
+        ],
+        "collections": {},
+        "total_records": 0,
+    }
     for book in SAMT_BOOKS:
         rows, meta = from_samt(book)
         manifest["collections"][book] = emit(book, rows, meta)
@@ -106,6 +115,7 @@ def main() -> None:
     manifest["total_records"] = sum(v["records"] for v in values)
     manifest["complete_text_records"] = sum(v["records"] - v["missing_text"] for v in values)
     manifest["missing_text_records"] = sum(v["missing_text"] for v in values)
+    manifest["quality_status"] = "incomplete_missing_text" if manifest["missing_text_records"] else "complete"
     (OUT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({
         "total_records": manifest["total_records"],
