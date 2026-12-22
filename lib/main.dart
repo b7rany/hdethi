@@ -409,7 +409,6 @@ class _GlobalSearchPageState extends State<GlobalSearchPage>{
   if (text.contains(q)) return 600;
   if (chapter.contains(q)) return 400;
   if (searchText.contains(q)) return 300;
-  if (norm(book.name).contains(q) || norm(book.author).contains(q)) return 200;
   return 0;
  }
  Future<void> searchAll() async {
