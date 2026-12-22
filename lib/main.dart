@@ -310,8 +310,8 @@ class _FavoritesPageState extends State<FavoritesPage>{
    try{
     if(!await BookStorage.isDownloaded(b))continue;
     final parsed=parseCollection(await BookStorage.read(b,BookStorage.filename(b)));
-    final match=parsed.where((h)=>h.number==parts[1]).firstOrNull;
-    if(match!=null)found.add((book:b,hadith:match));
+    final matches=parsed.where((h)=>h.number==parts[1]);
+    if(matches.isNotEmpty)found.add((book:b,hadith:matches.first));
    }catch(_){}
   }
   if(mounted)setState(() { saved=found; loading=false; });
