@@ -253,7 +253,7 @@ class HadithPage extends StatefulWidget {
 }
 class _HadithPageState extends State<HadithPage>{
  bool favorite=false,loadingFavorite=true;
- String get favoriteId=>'\${widget.book.id}:\${widget.hadith.number}';
+ String get favoriteId=>'${widget.book.id}:${widget.hadith.number}';
  @override void initState(){super.initState();loadFavorite();}
  Future<void> loadFavorite() async {final p=await SharedPreferences.getInstance();if(mounted)setState(()=>favorite=(p.getStringList('favorites')??[]).contains(favoriteId));if(mounted)setState(()=>loadingFavorite=false);}
  Future<void> toggleFavorite() async {
@@ -262,18 +262,18 @@ class _HadithPageState extends State<HadithPage>{
   await p.setStringList('favorites',values);if(mounted)setState(()=>favorite=values.contains(favoriteId));
   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(favorite?'أضيف الحديث إلى المفضلة':'أزيل الحديث من المفضلة')));
  }
- String get shareText=>'\${widget.book.name}\\nالحديث رقم \${widget.hadith.number}\\n\\n\${widget.hadith.text}\\n\\nالمصدر: تطبيق حديثي';
+ String get shareText=>'${widget.book.name}\nالحديث رقم ${widget.hadith.number}\n\n${widget.hadith.text}\n\nالمصدر: تطبيق حديثي';
  Future<void> copyHadith() async {await Clipboard.setData(ClipboardData(text:shareText));if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('نُسخ الحديث مع اسم الكتاب ورقمه')));}
- Future<void> shareHadith() async {await Share.share(shareText,subject:'حديث من \${widget.book.name}');}
+ Future<void> shareHadith() async {await Share.share(shareText,subject:'حديث من ${widget.book.name}');}
  @override Widget build(BuildContext context)=>Scaffold(
-  appBar:AppBar(title:Text('\${widget.book.name} • \${widget.hadith.number}'),actions:[
+  appBar:AppBar(title:Text('${widget.book.name} • ${widget.hadith.number}'),actions:[
    IconButton(tooltip:'مشاركة الحديث',icon:const Icon(Icons.share_outlined),onPressed:shareHadith),
    IconButton(tooltip:'نسخ الحديث',icon:const Icon(Icons.copy),onPressed:copyHadith),
    IconButton(tooltip:favorite?'إزالة من المفضلة':'إضافة إلى المفضلة',icon:Icon(favorite?Icons.bookmark:Icons.bookmark_border),onPressed:loadingFavorite?null:toggleFavorite),
   ]),
   body:ListView(padding:const EdgeInsets.fromLTRB(20,18,20,28),children:[
-   Row(children:[Expanded(child:Text(widget.book.name,style:const TextStyle(color:Color(0xFFD8B66F),fontWeight:FontWeight.bold))),Text('رقم \${widget.hadith.number}',style:Theme.of(context).textTheme.labelLarge)]),
-   if(widget.hadith.chapter.isNotEmpty)...[const SizedBox(height:14),Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(12)),child:Text('الباب: \${widget.hadith.chapter}',style:const TextStyle(fontWeight:FontWeight.w600)))],
+   Row(children:[Expanded(child:Text(widget.book.name,style:const TextStyle(color:Color(0xFFD8B66F),fontWeight:FontWeight.bold))),Text('رقم ${widget.hadith.number}',style:Theme.of(context).textTheme.labelLarge)]),
+   if(widget.hadith.chapter.isNotEmpty)...[const SizedBox(height:14),Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(12)),child:Text('الباب: ${widget.hadith.chapter}',style:const TextStyle(fontWeight:FontWeight.w600)))],
    const SizedBox(height:22),
    ValueListenableBuilder<double>(valueListenable:readingFontSize,builder:(context,size,_)=>Text(widget.hadith.text,style:TextStyle(fontSize:size,height:2.15,color:Theme.of(context).brightness==Brightness.dark?const Color(0xFFF4EBD8):const Color(0xFF263B30)))),
    if(widget.hadith.explanation.isNotEmpty)...[const SizedBox(height:28),const Divider(),const Text('الشرح الوارد في المصدر',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold,color:Color(0xFFD8B66F))),const SizedBox(height:10),ValueListenableBuilder<double>(valueListenable:readingFontSize,builder:(context,size,_)=>Text(widget.hadith.explanation,style:TextStyle(fontSize:size-2,height:1.9,color:Theme.of(context).brightness==Brightness.dark?const Color(0xFFE0D2B5):const Color(0xFF39483E))))],
@@ -306,8 +306,8 @@ class _DownloadsPageState extends State<DownloadsPage>{
   if(saved.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('لا توجد كتب إضافية محفوظة حاليًا. نزّل الكتب من القائمة الرئيسية لتقرأها دون إنترنت.',textAlign:TextAlign.center,style:TextStyle(height:1.7))));
   final total=saved.fold<int>(0,(sum,b)=>sum+b.expectedBytes);
   return Column(children:[
-   Padding(padding:const EdgeInsets.all(14),child:Card(child:ListTile(leading:const Icon(Icons.storage),title:Text('\${saved.length} كتاب محفوظ'),subtitle:Text('الحجم التقريبي: \${(total/1048576).toStringAsFixed(1)} MB')))),
-   Expanded(child:ListView.builder(itemCount:saved.length,itemBuilder:(context,i){final b=saved[i];return Card(child:ListTile(leading:const Icon(Icons.offline_pin,color:Colors.green),title:Text(b.name),subtitle:Text('\${(b.expectedBytes/1048576).toStringAsFixed(1)} MB • \${b.expectedCount} حديث'),trailing:IconButton(tooltip:'حذف التنزيل',icon:const Icon(Icons.delete_outline),onPressed:()=>showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(title:const Text('حذف الكتاب؟'),content:Text('سيُحذف \${b.name} من الجهاز، ويمكن تنزيله مجددًا لاحقًا.'),actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('إلغاء')),FilledButton(onPressed:(){Navigator.pop(dialogContext);remove(b);},child:const Text('حذف'))])))));})),
+   Padding(padding:const EdgeInsets.all(14),child:Card(child:ListTile(leading:const Icon(Icons.storage),title:Text('${saved.length} كتاب محفوظ'),subtitle:Text('الحجم التقريبي: ${(total/1048576).toStringAsFixed(1)} MB')))),
+   Expanded(child:ListView.builder(itemCount:saved.length,itemBuilder:(context,i){final b=saved[i];return Card(child:ListTile(leading:const Icon(Icons.offline_pin,color:Colors.green),title:Text(b.name),subtitle:Text('${(b.expectedBytes/1048576).toStringAsFixed(1)} MB • ${b.expectedCount} حديث'),trailing:IconButton(tooltip:'حذف التنزيل',icon:const Icon(Icons.delete_outline),onPressed:()=>showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(title:const Text('حذف الكتاب؟'),content:Text('سيُحذف ${b.name} من الجهاز، ويمكن تنزيله مجددًا لاحقًا.'),actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('إلغاء')),FilledButton(onPressed:(){Navigator.pop(dialogContext);remove(b);},child:const Text('حذف'))])))));})),
   ]);
  }));
 }
