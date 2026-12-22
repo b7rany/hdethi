@@ -116,36 +116,32 @@ class _HadithiAppState extends State<HadithiApp>{
 }
 
 class HomePage extends StatefulWidget {
- const HomePage({super.key});
- @override State<HomePage> createState()=>_HomePageState();
+ const HomePage({super.key}); @override State<HomePage> createState()=>_HomePageState();
 }
 class _HomePageState extends State<HomePage>{
- final search=TextEditingController();bool listMode=true;
+ final search=TextEditingController();bool listMode=true;String filter='الكل';
  @override void dispose(){search.dispose();super.dispose();}
+ void openSearch([String query=''])=>Navigator.push(context,MaterialPageRoute(builder:(_)=>GlobalSearchPage(initialQuery:query)));
  @override Widget build(BuildContext context){
   final q=search.text.trim();
-  final visible=books.where((b)=>b.name.contains(q)||b.author.contains(q)).toList();
-  return Scaffold(
-   appBar:AppBar(title:const Text('حديثي',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true,leadingWidth:104,
-    leading:Directionality(textDirection:TextDirection.rtl,child:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'المفضلة',icon:const Icon(Icons.bookmark),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage()))),IconButton(tooltip:'بحث في الأحاديث',icon:const Icon(Icons.manage_search),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GlobalSearchPage())))])),
-    actions:[Directionality(textDirection:TextDirection.ltr,child:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'الإعدادات',icon:const Icon(Icons.settings),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SettingsPage()))),IconButton(tooltip:listMode?'عرض شبكي':'عرض قائمة',icon:Icon(listMode?Icons.grid_view:Icons.view_list),onPressed:()=>setState(()=>listMode=!listMode))]))]),
-   body:Column(children:[
-    Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(14,4,14,18),children:[
-     Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF1E4938),Color(0xFF102A22)]),borderRadius:BorderRadius.circular(22),border:Border.all(color:const Color(0xFFB99755).withOpacity(.45))),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('السنة النبوية بين يديك',style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),SizedBox(height:8),Text('البخاري ومسلم مدمجان، وبقية الكتب تُنزّل منفردة لحفظها والقراءة دون اتصال.',style:TextStyle(color:Color(0xFFE0D2B5),height:1.6))])),
-     const SizedBox(height:18),Row(children:[const Expanded(child:Text('كتب الحديث السبعة عشر',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold))),Text('${visible.length} كتب',style:TextStyle(color:Theme.of(context).colorScheme.secondary))]),
-     const SizedBox(height:10),
-     if(visible.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد كتب مطابقة للبحث.')))
-     else if(listMode) ...visible.map((b)=>Padding(padding:const EdgeInsets.only(bottom:8),child:_BookListTile(book:b)))
-     else ...[for(var i=0;i<visible.length;i+=4)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Expanded(child:_BookCard(book:visible[i])),const SizedBox(width:5),
-      Expanded(child:i+1<visible.length?_BookCard(book:visible[i+1]):const SizedBox()),const SizedBox(width:5),
-      Expanded(child:i+2<visible.length?_BookCard(book:visible[i+2]):const SizedBox()),const SizedBox(width:5),
-      Expanded(child:i+3<visible.length?_BookCard(book:visible[i+3]):const SizedBox()),
-     ])],
-     const SizedBox(height:14),
-     FutureBuilder<SharedPreferences>(future:SharedPreferences.getInstance(),builder:(context,s){final id=s.data?.getString('last_hadith_id');final bid=s.data?.getString('last_book_id');if(id==null||bid==null)return const SizedBox.shrink();final b=books.firstWhere((x)=>x.id==bid,orElse:()=>books.first);return Card(child:ListTile(leading:const Icon(Icons.history,color:Color(0xFFD8B66F)),title:const Text('متابعة القراءة'),subtitle:Text('${b.name} • الحديث رقم $id'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookPage(book:b,initialHadithId:id)))));}),
-     const Center(child:Text('إعداد وبرمجة طارق البحراني',style:TextStyle(color:Color(0xFF82988C),fontSize:12))),
-    ])),
+  final visible=books.where((b){final match=b.name.contains(q)||b.author.contains(q);if(!match)return false;if(filter=='مدمجة')return BookStorage.isBundled(b.id);if(filter=='غير منزلة')return !BookStorage.isBundled(b.id);return true;}).toList();
+  return Scaffold(appBar:AppBar(title:const Text('حديثي',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true,leadingWidth:104,
+   leading:Directionality(textDirection:TextDirection.rtl,child:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'المفضلة',icon:const Icon(Icons.bookmark),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage()))),IconButton(tooltip:'بحث في الأحاديث',icon:const Icon(Icons.manage_search),onPressed:()=>openSearch())])),
+   actions:[Directionality(textDirection:TextDirection.ltr,child:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'الإعدادات',icon:const Icon(Icons.settings),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SettingsPage()))),IconButton(tooltip:listMode?'عرض شبكي':'عرض قائمة',icon:Icon(listMode?Icons.grid_view:Icons.view_list),onPressed:()=>setState(()=>listMode=!listMode))]))]),
+   body:ListView(padding:const EdgeInsets.fromLTRB(14,8,14,22),children:[
+    Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF1E4938),Color(0xFF102A22)]),borderRadius:BorderRadius.circular(22),border:Border.all(color:const Color(0xFFB99755).withOpacity(.45))),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('السنة النبوية بين يديك',style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),SizedBox(height:8),Text('اقرأ وابحث في كتب الحديث، واحفظ الكتب التي تحتاجها لتعمل دون اتصال بالإنترنت.',style:TextStyle(color:Color(0xFFE0D2B5),height:1.6))])),
+    const SizedBox(height:16),
+    TextField(controller:search,onChanged:(_)=>setState(()=>filter='الكل'),onSubmitted:openSearch,decoration:InputDecoration(hintText:'ابحث عن كتاب أو مؤلف...',prefixIcon:const Icon(Icons.search),suffixIcon:IconButton(tooltip:'بحث في نصوص الأحاديث',icon:const Icon(Icons.manage_search),onPressed:()=>openSearch(search.text)),filled:true,border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none))),
+    const SizedBox(height:10),SizedBox(height:42,child:ListView(scrollDirection:Axis.horizontal,children:[for(final item in ['الكل','مدمجة','غير منزلة'])Padding(padding:const EdgeInsetsDirectional.only(end:8),child:ChoiceChip(label:Text(item),selected:filter==item,onSelected:(_)=>setState(()=>filter=item)))])),
+    const SizedBox(height:12),Row(children:[const Expanded(child:Text('كتب الحديث السبعة عشر',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold))),Text('${visible.length} كتاب',style:TextStyle(color:Theme.of(context).colorScheme.secondary))]),
+    const SizedBox(height:10),
+    if(visible.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد كتب مطابقة للبحث.')))
+    else if(listMode) ...visible.map((b)=>Padding(padding:const EdgeInsets.only(bottom:8),child:_BookListTile(book:b)))
+    else ...[for(var i=0;i<visible.length;i+=4)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:_BookCard(book:visible[i])),const SizedBox(width:5),Expanded(child:i+1<visible.length?_BookCard(book:visible[i+1]):const SizedBox()),const SizedBox(width:5),Expanded(child:i+2<visible.length?_BookCard(book:visible[i+2]):const SizedBox()),const SizedBox(width:5),Expanded(child:i+3<visible.length?_BookCard(book:visible[i+3]):const SizedBox())])],
+    const SizedBox(height:14),
+    FutureBuilder<SharedPreferences>(future:SharedPreferences.getInstance(),builder:(context,s){final id=s.data?.getString('last_hadith_id');final bid=s.data?.getString('last_book_id');if(id==null||bid==null)return const SizedBox.shrink();final book=books.firstWhere((x)=>x.id==bid,orElse:()=>books.first);return Card(child:ListTile(leading:const Icon(Icons.history,color:Color(0xFFD8B66F)),title:const Text('متابعة القراءة'),subtitle:Text('${book.name} • الحديث رقم $id'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookPage(book:book,initialHadithId:id)))));}),
+    Card(child:ListTile(leading:const Icon(Icons.bookmark_outline,color:Color(0xFFD8B66F)),title:const Text('الأحاديث المفضلة'),subtitle:const Text('ارجع إلى الأحاديث التي حفظتها'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage())))),
+    const Center(child:Text('إعداد وبرمجة طارق البحراني',style:TextStyle(color:Color(0xFF82988C),fontSize:12))),
    ]));
  }
 }
@@ -273,35 +269,33 @@ class SettingsPage extends StatelessWidget {
 }
 
 class GlobalSearchPage extends StatefulWidget {
- const GlobalSearchPage({super.key});
+ final String initialQuery;const GlobalSearchPage({super.key,this.initialQuery=''});
  @override State<GlobalSearchPage> createState()=>_GlobalSearchPageState();
 }
-class _GlobalSearchPageState extends State<GlobalSearchPage> {
- final controller=TextEditingController();
- final results=<({HadithBook book,Hadith hadith})>[];
- bool searching=false,searched=false;
+class _GlobalSearchPageState extends State<GlobalSearchPage>{
+ final controller=TextEditingController();final results=<({HadithBook book,Hadith hadith})>[];
+ bool searching=false,searched=false;String? selectedBook;
  String norm(String s)=>s.replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'),'').replaceAll(RegExp(r'\s+'),' ').trim();
+ @override void initState(){super.initState();controller.text=widget.initialQuery;}
  Future<void> searchAll() async {
-  final q=norm(controller.text); if(q.isEmpty)return;
+  final q=norm(controller.text);if(q.isEmpty||searching)return;FocusManager.instance.primaryFocus?.unfocus();
   setState((){searching=true;searched=true;results.clear();});
-  for(final b in books){
-   try {
-    if(!await BookStorage.isDownloaded(b))continue;
-    final parsed=parseCollection(await BookStorage.read(b,BookStorage.filename(b)));
-    for(final h in parsed){if(h.number==q||norm(h.searchText).contains(q)||norm(h.text).contains(q)){results.add((book:b,hadith:h));if(results.length>=100)break;}}
-   } catch (_) {}
-   if(results.length>=100)break;
-   if(mounted)setState((){});
-  }
-  if(mounted)setState(()=>searching=false);
+  final targets=selectedBook==null?books:books.where((b)=>b.id==selectedBook).toList();
+  for(final book in targets){try{if(!await BookStorage.isDownloaded(book))continue;final parsed=parseCollection(await BookStorage.read(book,BookStorage.filename(book)));for(final h in parsed){if(h.number==q||norm(h.searchText).contains(q)||norm(h.text).contains(q)){results.add((book:book,hadith:h));if(results.length>=100)break;}}}catch(_){}if(results.length>=100)break;if(mounted)setState((){});}
+  if(mounted){final prefs=await SharedPreferences.getInstance();final recent=prefs.getStringList('recent_hadith_searches')??[];recent.remove(q);recent.insert(0,q);await prefs.setStringList('recent_hadith_searches',recent.take(8).toList());setState(()=>searching=false);}
  }
  @override void dispose(){controller.dispose();super.dispose();}
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('البحث في الكتب السبعة عشر')),body:Column(children:[
-  Padding(padding:const EdgeInsets.all(12),child:TextField(controller:controller,onSubmitted:(_)=>searchAll(),decoration:InputDecoration(hintText:'ابحث بكلمة أو رقم حديث',prefixIcon:const Icon(Icons.search),suffixIcon:IconButton(icon:const Icon(Icons.arrow_forward),onPressed:searchAll),border:OutlineInputBorder(borderRadius:BorderRadius.circular(14))))),
-  if(searching)const LinearProgressIndicator(),
-  Expanded(child:!searched?const Center(child:Text('اكتب كلمة أو رقمًا للبحث في الكتب المتاحة على جهازك.')):searching&&results.isEmpty?const Center(child:Text('جارٍ البحث...')):results.isEmpty?const Center(child:Text('لا توجد نتائج.')):ListView(children:results.map((r)=>HadithTile(book:r.book,hadith:r.hadith)).toList())),
-  if(results.length>=100)const Padding(padding:EdgeInsets.all(8),child:Text('أول 100 نتيجة'))
- ]));
+ @override Widget build(BuildContext context){
+  final bundled=books.where((b)=>BookStorage.isBundled(b.id)).length;
+  return Scaffold(appBar:AppBar(title:const Text('البحث في الأحاديث')),body:Column(children:[
+   Padding(padding:const EdgeInsets.fromLTRB(12,12,12,6),child:TextField(controller:controller,onSubmitted:(_)=>searchAll(),textInputAction:TextInputAction.search,decoration:InputDecoration(hintText:'كلمة أو عبارة أو رقم حديث',prefixIcon:const Icon(Icons.search),suffixIcon:IconButton(tooltip:'مسح البحث',icon:const Icon(Icons.close),onPressed:()=>setState(()=>controller.clear())),border:OutlineInputBorder(borderRadius:BorderRadius.circular(14))))),
+   Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:Row(children:[const Text('نطاق البحث: '),Expanded(child:DropdownButton<String?>(isExpanded:true,value:selectedBook,hint:const Text('كل الكتب المتاحة'),items:[const DropdownMenuItem<String?>(value:null,child:Text('كل الكتب المتاحة')),for(final book in books)DropdownMenuItem<String?>(value:book.id,child:Text(book.name))],onChanged:(v)=>setState(()=>selectedBook=v))),IconButton(onPressed:searching?null:searchAll,tooltip:'ابدأ البحث',icon:const Icon(Icons.search))])),
+   Padding(padding:const EdgeInsets.fromLTRB(14,0,14,8),child:Align(alignment:Alignment.centerRight,child:Text('يبحث في $bundled كتابين مدمجين وأي كتاب آخر تم تنزيله على الجهاز.',style:Theme.of(context).textTheme.bodySmall))),
+   if(searching)const LinearProgressIndicator(),
+   Expanded(child:!searched?FutureBuilder<SharedPreferences>(future:SharedPreferences.getInstance(),builder:(context,s){final recent=s.data?.getStringList('recent_hadith_searches')??[];if(recent.isEmpty)return const Center(child:Text('اكتب كلمة أو رقم حديث لبدء البحث.'));return ListView(padding:const EdgeInsets.all(16),children:[const Text('عمليات البحث الأخيرة',style:TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:8),for(final q in recent)ListTile(dense:true,leading:const Icon(Icons.history),title:Text(q),onTap:(){controller.text=q;searchAll();})]);}):searching&&results.isEmpty?const Center(child:Text('جارٍ البحث في الكتب المتاحة...')):results.isEmpty?const Center(child:Text('لا توجد نتائج مطابقة في الكتب المتاحة.')):ListView(children:results.map((r)=>HadithTile(book:r.book,hadith:r.hadith)).toList())),
+   if(results.length>=100)const Padding(padding:EdgeInsets.all(8),child:Text('عُرضت أول 100 نتيجة. حدّد كتابًا أو استخدم عبارة أدق.')),
+  ]));
+ }
 }
 class FavoritesPage extends StatefulWidget {const FavoritesPage({super.key});@override State<FavoritesPage> createState()=>_FavoritesPageState();}
 class _FavoritesPageState extends State<FavoritesPage>{
