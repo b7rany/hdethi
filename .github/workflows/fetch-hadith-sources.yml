@@ -31,6 +31,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: hadith-source-audit
-          path: build/hadith-source-audit/**
+          path: |
+            build/hadith-source-audit/source-audit.json
+            build/hadith-source-audit/source-payload/**
           if-no-files-found: error
           retention-days: 14
