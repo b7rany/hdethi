@@ -16,6 +16,13 @@ class HadithBook {
   final String id, name, author, sourceId;
   final int expectedCount, expectedBytes;
   const HadithBook(this.id, this.name, this.author, this.sourceId, this.expectedCount, this.expectedBytes);
+  String get category {
+    if (id == 'bukhari' || id == 'muslim') return 'الصحاح';
+    if (['abu_dawud','tirmidhi','nasai','ibn_majah','darimi'].contains(id)) return 'السنن';
+    if (id == 'musnad_ahmad') return 'المسانيد';
+    if (id == 'muwatta_malik') return 'الموطآت';
+    return 'المتون المختارة';
+  }
 }
 
 const books = <HadithBook>[
@@ -131,7 +138,7 @@ class _HomePageState extends State<HomePage>{
  void openSearch([String query=''])=>Navigator.push(context,MaterialPageRoute(builder:(_)=>GlobalSearchPage(initialQuery:query)));
  @override Widget build(BuildContext context){
   final q=search.text.trim();
-  final visible=books.where((b){final match=b.name.contains(q)||b.author.contains(q);if(!match)return false;if(filter=='مدمجة')return BookStorage.isBundled(b.id);if(filter=='تنزيل منفصل')return !BookStorage.isBundled(b.id);return true;}).toList();
+  final visible=books.where((b){final match=b.name.contains(q)||b.author.contains(q);if(!match)return false;if(filter=='مدمجة')return BookStorage.isBundled(b.id);if(filter=='تنزيل منفصل')return !BookStorage.isBundled(b.id);if(filter!='الكل')return b.category==filter;return true;}).toList();
   return Scaffold(appBar:AppBar(title:const Text('حديثي',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true,leadingWidth:104,
    leading:Directionality(textDirection:TextDirection.rtl,child:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'المفضلة',icon:const Icon(Icons.bookmark),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage()))),IconButton(tooltip:'بحث في الأحاديث',icon:const Icon(Icons.manage_search),onPressed:()=>openSearch())])),
    actions:[Directionality(textDirection:TextDirection.ltr,child:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'الإعدادات',icon:const Icon(Icons.settings),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SettingsPage()))),IconButton(tooltip:listMode?'عرض شبكي':'عرض قائمة',icon:Icon(listMode?Icons.grid_view:Icons.view_list),onPressed:()=>setState(()=>listMode=!listMode))]))]),
@@ -139,7 +146,7 @@ class _HomePageState extends State<HomePage>{
     Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF1E4938),Color(0xFF102A22)]),borderRadius:BorderRadius.circular(22),border:Border.all(color:const Color(0xFFB99755).withOpacity(.45))),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('السنة النبوية بين يديك',style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),SizedBox(height:8),Text('اقرأ وابحث في كتب الحديث، واحفظ الكتب التي تحتاجها لتعمل دون اتصال بالإنترنت.',style:TextStyle(color:Color(0xFFE0D2B5),height:1.6))])),
     const SizedBox(height:16),
     TextField(controller:search,onChanged:(_)=>setState(()=>filter='الكل'),onSubmitted:openSearch,decoration:InputDecoration(hintText:'ابحث عن كتاب أو مؤلف...',prefixIcon:const Icon(Icons.search),suffixIcon:IconButton(tooltip:'بحث في نصوص الأحاديث',icon:const Icon(Icons.manage_search),onPressed:()=>openSearch(search.text)),filled:true,border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none))),
-    const SizedBox(height:10),SizedBox(height:42,child:ListView(scrollDirection:Axis.horizontal,children:[for(final item in ['الكل','مدمجة','تنزيل منفصل'])Padding(padding:const EdgeInsetsDirectional.only(end:8),child:ChoiceChip(label:Text(item),selected:filter==item,onSelected:(_)=>setState(()=>filter=item)))])),
+    const SizedBox(height:10),SizedBox(height:42,child:ListView(scrollDirection:Axis.horizontal,children:[for(final item in ['الكل','مدمجة','تنزيل منفصل','الصحاح','السنن','المسانيد','الموطآت','المتون المختارة'])Padding(padding:const EdgeInsetsDirectional.only(end:8),child:ChoiceChip(label:Text(item),selected:filter==item,onSelected:(_)=>setState(()=>filter=item)))])),
     const SizedBox(height:12),Row(children:[const Expanded(child:Text('كتب الحديث السبعة عشر',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold))),Text('${visible.length} كتاب',style:TextStyle(color:Theme.of(context).colorScheme.secondary))]),
     const SizedBox(height:10),
     if(visible.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد كتب مطابقة للبحث.')))
