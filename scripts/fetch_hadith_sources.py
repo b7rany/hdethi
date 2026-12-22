@@ -103,7 +103,7 @@ def inspect_jaguar(path: Path) -> dict[str, Any]:
             try:
                 with z.open(info) as f:
                     head = f.read(2 * 1024 * 1024)
-                parsed = json.loads(head.decode("utf-8"))
+                parsed = json.loads(z.read(info).decode("utf-8"))
                 item.update(json_shape(parsed))
             except Exception as exc:
                 item["inspection_error"] = str(exc)
