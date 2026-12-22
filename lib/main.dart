@@ -85,6 +85,12 @@ class BookStorage {
  }
 }
 
+String normalizeSearchQuery(String value)=>value
+ .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'),'')
+ .replaceAllMapped(RegExp(r'[٠-٩۰-۹]'),(m){final c=m[0]!.codeUnitAt(0);return String.fromCharCode(c>=0x06F0?c-0x06F0+48:c-0x0660+48);})
+ .replaceAll(RegExp(r'[^\u0621-\u064A0-9 ]'),'')
+ .replaceAll(RegExp(r'\s+'),' ').trim();
+
 List<Hadith> parseCollection(String raw) {
  final root=jsonDecode(raw);
  if(root is! Map)throw const FormatException('Invalid collection JSON');
@@ -217,7 +223,7 @@ class _BookPageState extends State<BookPage> {
     } catch(_){if(mounted)setState(()=>failed=true);}
     if(mounted)setState(()=>loading=false);
   }
-  String normalize(String s)=>s.replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'),'').replaceAll(RegExp(r'[^\u0621-\u064A0-9 ]'),'').replaceAll(RegExp(r'\s+'),' ').trim();
+  String normalize(String s)=>normalizeSearchQuery(s);
   @override Widget build(BuildContext context){
     final q=normalize(search.text);
     final visible=q.isEmpty?items:items.where((h)=>normalize(h.searchText).contains(q)||h.number==q).toList();
@@ -327,7 +333,7 @@ class GlobalSearchPage extends StatefulWidget {
 class _GlobalSearchPageState extends State<GlobalSearchPage>{
  final controller=TextEditingController();final results=<({HadithBook book,Hadith hadith})>[];
  bool searching=false,searched=false;String? selectedBook;
- String norm(String s)=>s.replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'),'').replaceAllMapped(RegExp(r'[٠-٩۰-۹]'),(m){final c=m[0]!.codeUnitAt(0);return String.fromCharCode(c>=0x06F0?c-0x06F0+48:c-0x0660+48);}).replaceAll(RegExp(r'\s+'),' ').trim();
+ String norm(String s)=>normalizeSearchQuery(s);
  @override void initState(){super.initState();controller.text=widget.initialQuery;}
  Future<void> searchAll() async {
   final q=norm(controller.text);if(q.isEmpty||searching)return;FocusManager.instance.primaryFocus?.unfocus();
