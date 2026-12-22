@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:ui' show Size;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hadithi/main.dart';
 
@@ -22,8 +24,8 @@ void main() {
 
   testWidgets('home screen starts in list mode and can switch to four-column grid',
       (tester) async {
-    await tester.view.setPhysicalSize(const Size(1080, 1920));
-    await tester.view.setDevicePixelRatio(1);
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
