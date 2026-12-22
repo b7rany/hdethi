@@ -6,6 +6,7 @@ on:
     branches: [source-import-audit]
     paths:
       - "scripts/fetch_hadith_sources.py"
+      - "scripts/build_hadithi_dataset.py"
       - ".github/workflows/fetch-hadith-sources.yml"
 
 permissions:
