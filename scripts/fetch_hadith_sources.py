@@ -84,7 +84,14 @@ def inspect_samt(path: Path) -> dict[str, Any]:
         if not manifest_name:
             raise RuntimeError("samt release archive has no manifest.json")
         manifest = json.loads(z.read(manifest_name))
+        first_path = next((n for n in names if n.endswith("jsonl/bukhari.jsonl.gz")), None)
+        first_record = None
+        if first_path:
+            import gzip
+            with gzip.open(z.open(first_path), "rt", encoding="utf-8") as stream:
+                first_record = json.loads(next(stream))
         return {
+            "sample_record": first_record,
             "archive_entries": len(names),
             "manifest_path": manifest_name,
             "manifest": manifest,
@@ -105,10 +112,63 @@ def inspect_jaguar(path: Path) -> dict[str, Any]:
                     head = f.read(2 * 1024 * 1024)
                 parsed = json.loads(z.read(info).decode("utf-8"))
                 item.update(json_shape(parsed))
+                if isinstance(parsed, dict):
+                    books = parsed.get("books") or []
+                    if books:
+                        book = books[0]
+                        chapters = book.get("chapters") or []
+                        hadiths = book.get("hadiths") or []
+                        if chapters:
+                            hadiths = hadiths or (chapters[0].get("hadiths") or [])
+                        item["sample_book_keys"] = sorted(book)
+                        item["sample_chapter_keys"] = sorted(chapters[0]) if chapters else []
+                        item["sample_hadith"] = hadiths[0] if hadiths else None
+                    elif parsed.get("hadiths"):
+                        item["sample_hadith"] = parsed["hadiths"][0]
             except Exception as exc:
                 item["inspection_error"] = str(exc)
             entries.append(item)
     return {"archive_entries": len(z.namelist()), "json_files": entries}
+
+def extract_selected(samt_path: Path, jaguar_path: Path) -> dict[str, str]:
+    """Copy only the 17 selected Arabic collections into a reviewable payload."""
+    payload = ROOT / "source-payload"
+    payload.mkdir(parents=True, exist_ok=True)
+    mapping: dict[str, str] = {}
+    samt_ids = ["bukhari", "muslim", "abudawud", "tirmidhi", "nasai",
+                "ibnmajah", "malik", "ahmad", "darimi", "adabmufrad"]
+    with zipfile.ZipFile(samt_path) as z:
+        names = set(z.namelist())
+        for book in samt_ids:
+            suffix = f"/jsonl/{book}.jsonl.gz"
+            source = next((n for n in names if n.endswith(suffix)), None)
+            if not source:
+                raise RuntimeError(f"Missing samt JSONL for {book}")
+            target = payload / "samt" / f"{book}.jsonl.gz"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(z.read(source))
+            mapping[book] = str(target)
+
+    jaguar_files = {
+        "riyadussalihin": "riyadussalihin.json",
+        "shamail": "shamail.json",
+        "bulugh": "bulugh.json",
+        "mishkat": "mishkat.json",
+        "nawawi40": "nawawi40.json",
+        "qudsi40": "qudsi40.json",
+        "shahwaliullah40": "shahwaliullah40.json",
+    }
+    with zipfile.ZipFile(jaguar_path) as z:
+        names = z.namelist()
+        for book, filename in jaguar_files.items():
+            source = next((n for n in names if n.rsplit("/", 1)[-1] == filename), None)
+            if not source:
+                raise RuntimeError(f"Missing Jaguar JSON for {book} ({filename})")
+            target = payload / "jaguar" / filename
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(z.read(source))
+            mapping[book] = str(target)
+    return mapping
 
 def main() -> None:
     ROOT.mkdir(parents=True, exist_ok=True)
@@ -122,14 +182,17 @@ def main() -> None:
         ],
         "sources": {},
     }
+    downloaded: dict[str, Path] = {}
     for name, spec in SOURCES.items():
         archive = download(name, spec)
+        downloaded[name] = archive
         source: dict[str, Any] = {
             "url": spec["url"], "sha256": sha256(archive), "bytes": archive.stat().st_size,
             "license_note": spec["license"],
         }
         source["inventory"] = inspect_samt(archive) if name == "samt" else inspect_jaguar(archive)
         result["sources"][name] = source
+    result["selected_payload"] = extract_selected(downloaded["samt"], downloaded["jaguar"])
     REPORT.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Audit report written: {REPORT}")
     print(f"Selected books: {len(result['selected_app_collections'])}")
