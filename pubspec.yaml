@@ -20,5 +20,4 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - data/hadith_v1/bukhari.json
-    - data/hadith_v1/muslim.json
+    - data/hadith_v1/
