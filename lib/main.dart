@@ -51,17 +51,27 @@ class Hadith {
 
 
 class BookStorage {
- static bool isBundled(String id)=>id=='bukhari'||id=='muslim';
+ static const expandedBookIds={'bukhari','muslim','abu_dawud','tirmidhi','nasai','ibn_majah','muwatta_malik','musnad_ahmad','darimi'};
+ static bool isBundled(String id)=>true;
+ static bool supportsExpanded(String id)=>expandedBookIds.contains(id);
  static String filename(HadithBook book)=>'${book.sourceId}.json';
+ static String expandedFilename(HadithBook book)=>'${book.sourceId}_expanded.json';
  static Future<Directory> bookDir(String id) async {final root=await getApplicationDocumentsDirectory();final dir=Directory('${root.path}/hadithi_books/$id');if(!await dir.exists())await dir.create(recursive:true);return dir;}
- static Future<bool> isDownloaded(HadithBook book) async {if(isBundled(book.id))return true;final d=await bookDir(book.id);return await File('${d.path}/${filename(book)}').exists();}
- static Future<String> read(HadithBook book,String filename) async {if(isBundled(book.id))return rootBundle.loadString('data/hadith_v1/${book.sourceId}.json');final d=await bookDir(book.id);final file=File('${d.path}/${BookStorage.filename(book)}');if(!await file.exists())throw StateError('الكتاب غير منزّل');return file.readAsString();}
- static Future<void> delete(HadithBook book) async {if(isBundled(book.id))return;final d=await bookDir(book.id);if(await d.exists())await d.delete(recursive:true);}
+ static Future<bool> isDownloaded(HadithBook book) async => true;
+ static Future<bool> isExpandedDownloaded(HadithBook book) async {if(!supportsExpanded(book.id))return false;final d=await bookDir(book.id);return File('${d.path}/${expandedFilename(book)}').exists();}
+ static Future<String> read(HadithBook book,String filename,{bool expanded=false}) async {
+  if(!expanded)return rootBundle.loadString('data/hadith_v1/${book.sourceId}.json');
+  if(!supportsExpanded(book.id))throw StateError('النسخة الموسعة غير متاحة لهذا الكتاب حاليًا');
+  final d=await bookDir(book.id);final file=File('${d.path}/${expandedFilename(book)}');
+  if(!await file.exists())throw StateError('النسخة الموسعة غير منزّلة');
+  return file.readAsString();
+ }
+ static Future<void> delete(HadithBook book) async {final d=await bookDir(book.id);final file=File('${d.path}/${expandedFilename(book)}');if(await file.exists())await file.delete();}
  static Future<void> download(HadithBook book,{required void Function(double) onProgress}) async {
-  if(isBundled(book.id))return;
+  if(!supportsExpanded(book.id))throw StateError('النسخة الموسعة غير متاحة لهذا الكتاب حاليًا');
   final d=await bookDir(book.id);
   const base='https://github.com/b7rany/hdethi/releases/download/hadith-data-v1.1.0/';
-  final name=filename(book);
+  final name=expandedFilename(book);
   final client=http.Client();
   final target=File('${d.path}/$name');
   final part=File('${d.path}/$name.part');
@@ -82,7 +92,7 @@ class BookStorage {
     await out.flush();await out.close();
     if(received!=total)throw HttpException('حجم الملف المستلم غير مطابق: $name');
     final decoded=jsonDecode(await part.readAsString());
-    if(decoded is! Map || decoded['collection']?['id']!=book.sourceId)throw const FormatException('ملف بيانات غير صالح');
+    if(decoded is! Map || decoded['collection']?['id']!=book.sourceId || (decoded['hadiths'] is! List || (decoded['hadiths'] as List).isEmpty))throw const FormatException('ملف النسخة الموسعة غير صالح');
     if(await target.exists())await target.delete();
     await part.rename(target.path);
    } catch(_){await out.close();if(await part.exists())await part.delete();rethrow;}
@@ -135,8 +145,9 @@ List<Hadith> parseCollection(String raw) {
   final number=(value['hadith_number']??value['reference']??'').toString();
   final text=(value['text_ar']??value['matn_ar']??'').toString();
   if(text.trim().isEmpty)return;
+  final explanation=(value['explanation_ar']??value['explanation']??'').toString();
   final search=' ${value['matn_ar']??''} ${value['text_ar']??''}';
-  output.add(Hadith(number,text,'',search,chapter));
+  output.add(Hadith(number,text,explanation,search,chapter));
  }
  final booksData=root['books'];
  if(booksData is List){for(final book in booksData){if(book is Map&&book['hadiths'] is List){final chapters=<String,String>{};if(book['chapters'] is List){for(final ch in book['chapters']){if(ch is Map)chapters['${ch['chapter_number']}']=(ch['name_ar']??'').toString();}}for(final hadith in book['hadiths']){final chapter=chapters['${(hadith as Map)['chapter_number']}']??'';addHadith(hadith,chapter);}}}}
@@ -166,7 +177,7 @@ class _HomePageState extends State<HomePage>{
  void openSearch([String query=''])=>Navigator.push(context,MaterialPageRoute(builder:(_)=>GlobalSearchPage(initialQuery:query)));
  @override Widget build(BuildContext context){
   final q=search.text.trim();
-  final visible=books.where((b){final match=b.name.contains(q)||b.author.contains(q);if(!match)return false;if(filter=='مدمجة')return BookStorage.isBundled(b.id);if(filter=='تنزيل منفصل')return !BookStorage.isBundled(b.id);if(filter!='الكل')return b.category==filter;return true;}).toList();
+  final visible=books.where((b){final match=b.name.contains(q)||b.author.contains(q);if(!match)return false;if(filter=='مدمجة')return true;if(filter=='نسخة موسعة')return BookStorage.supportsExpanded(b.id);if(filter!='الكل')return b.category==filter;return true;}).toList();
   return Scaffold(appBar:AppBar(title:const Text('حديثي',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true,leadingWidth:104,
    leading:Directionality(textDirection:TextDirection.rtl,child:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'المفضلة',icon:const Icon(Icons.bookmark),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage()))),IconButton(tooltip:'بحث في الأحاديث',icon:const Icon(Icons.manage_search),onPressed:()=>openSearch())])),
    actions:[Directionality(textDirection:TextDirection.ltr,child:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'الإعدادات',icon:const Icon(Icons.settings),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SettingsPage()))),IconButton(tooltip:listMode?'عرض شبكي':'عرض قائمة',icon:Icon(listMode?Icons.grid_view:Icons.view_list),onPressed:()=>setState(()=>listMode=!listMode))]))]),
@@ -182,7 +193,7 @@ class _HomePageState extends State<HomePage>{
     )),
     const SizedBox(height:16),
     TextField(controller:search,onChanged:(_)=>setState(()=>filter='الكل'),onSubmitted:openSearch,decoration:InputDecoration(hintText:'ابحث عن كتاب أو مؤلف...',prefixIcon:const Icon(Icons.search),suffixIcon:IconButton(tooltip:'بحث في نصوص الأحاديث',icon:const Icon(Icons.manage_search),onPressed:()=>openSearch(search.text)),filled:true,border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none))),
-    const SizedBox(height:10),SizedBox(height:42,child:ListView(scrollDirection:Axis.horizontal,children:[for(final item in ['الكل','مدمجة','تنزيل منفصل','الصحاح','السنن','المسانيد','الموطآت','المتون المختارة'])Padding(padding:const EdgeInsetsDirectional.only(end:8),child:ChoiceChip(label:Text(item),selected:filter==item,onSelected:(_)=>setState(()=>filter=item)))])),
+    const SizedBox(height:10),SizedBox(height:42,child:ListView(scrollDirection:Axis.horizontal,children:[for(final item in ['الكل','مدمجة','نسخة موسعة','الصحاح','السنن','المسانيد','الموطآت','المتون المختارة'])Padding(padding:const EdgeInsetsDirectional.only(end:8),child:ChoiceChip(label:Text(item),selected:filter==item,onSelected:(_)=>setState(()=>filter=item)))])),
     const SizedBox(height:12),Row(children:[const Expanded(child:Text('كتب الحديث السبعة عشر',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold))),Text('${visible.length} كتاب',style:TextStyle(color:Theme.of(context).colorScheme.secondary))]),
     const SizedBox(height:10),
     if(visible.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد كتب مطابقة للبحث.')))
@@ -241,7 +252,7 @@ class DailyHadithPage extends StatelessWidget {
 
 class _BookListTile extends StatelessWidget{
  final HadithBook book;const _BookListTile({required this.book});
- @override Widget build(BuildContext context)=>Card(child:ListTile(leading:const Icon(Icons.menu_book_rounded,color:Color(0xFFD8B66F),size:32),title:Text(book.name,style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(book.author),trailing:FutureBuilder<bool>(future:BookStorage.isDownloaded(book),builder:(context,s)=>Icon(BookStorage.isBundled(book.id)?Icons.offline_pin:s.data==true?Icons.check_circle:Icons.download,color:const Color(0xFFD8B66F))),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookStorage.isBundled(book.id)?BookPage(book:book):DownloadBookPage(book:book)))));
+ @override Widget build(BuildContext context)=>Card(child:ListTile(leading:const Icon(Icons.menu_book_rounded,color:Color(0xFFD8B66F),size:32),title:Text(book.name,style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(book.author),trailing:FutureBuilder<bool>(future:BookStorage.isDownloaded(book),builder:(context,s)=>Icon(BookStorage.isBundled(book.id)?Icons.offline_pin:s.data==true?Icons.check_circle:Icons.download,color:const Color(0xFFD8B66F))),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookPage(book:book)))));
 }
 
 class _BookCard extends StatelessWidget {
@@ -254,7 +265,7 @@ class _BookCard extends StatelessWidget {
     return SizedBox(height:184, child: Card(
       clipBehavior:Clip.antiAlias,
       child: InkWell(
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookStorage.isBundled(book.id)?BookPage(book:book):DownloadBookPage(book:book))),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookPage(book:book))),
         child: Padding(padding: const EdgeInsets.symmetric(horizontal:5, vertical:12),
           child: Column(mainAxisAlignment:MainAxisAlignment.start,children: [
             Container(width:48,height:48,decoration:BoxDecoration(color:const Color(0xFFD8B66F).withOpacity(.16),borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.menu_book_rounded,size:30,color:Color(0xFFD8B66F))),
@@ -276,37 +287,38 @@ class DownloadBookPage extends StatefulWidget {
 class _DownloadBookPageState extends State<DownloadBookPage>{
  bool checking=true,downloading=false,downloaded=false;double progress=0;String? error;
  @override void initState(){super.initState();check();}
- Future<void> check() async {final ok=await BookStorage.isDownloaded(widget.book);if(mounted)setState(() { downloaded=ok; checking=false; });}
+ Future<void> check() async {final ok=await BookStorage.isExpandedDownloaded(widget.book);if(mounted)setState(() { downloaded=ok; checking=false; });}
  Future<void> start() async {setState(() { downloading=true; error=null; progress=0; });try{await BookStorage.download(widget.book,onProgress:(v){if(mounted)setState(() { progress=v; });});if(mounted)setState(() { downloaded=true; downloading=false; });}catch(e){if(mounted)setState(() { downloading=false; error='تعذر إكمال التنزيل. تحقق من الاتصال وحاول مجددًا.'; });}}
  Future<void> remove() async {await BookStorage.delete(widget.book);if(mounted)setState(() { downloaded=false; });}
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.book.name)),body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440),child:Padding(padding:const EdgeInsets.all(22),child:Column(mainAxisSize:MainAxisSize.min,children:[
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text('${widget.book.name} • النسخة الموسعة')),body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440),child:Padding(padding:const EdgeInsets.all(22),child:Column(mainAxisSize:MainAxisSize.min,children:[
   const Icon(Icons.menu_book_rounded,size:76,color:Color(0xFFD8B66F)),const SizedBox(height:16),Text(widget.book.name,style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:8),Text(widget.book.author),
-  const SizedBox(height:20),Text('عدد الأحاديث: ${widget.book.expectedCount} • حجم التنزيل: ${(widget.book.expectedBytes / (1024 * 1024)).toStringAsFixed(2)} MB'),
-  if(widget.book.id=='musnad_ahmad')const Padding(padding:EdgeInsets.only(top:8),child:Text('تنبيه: هذه النسخة تحتوي 1,374 حديثًا فقط في 8 كتب، ولا تمثل مسند أحمد كاملًا.',textAlign:TextAlign.center,style:TextStyle(color:Colors.orange,height:1.5))),
+  const SizedBox(height:20),Text('النسخة الموسعة بالتشكيل • ${widget.book.expectedCount} حديث تقريبًا • حجم تقريبي: ${(widget.book.expectedBytes / (1024 * 1024)).toStringAsFixed(2)} MB'),
+  if(widget.book.id=='musnad_ahmad')const Padding(padding:EdgeInsets.only(top:8),child:Text('تنبيه: بيانات هذا المصدر جزئية (1,374 حديثًا في 8 كتب)، ولا تمثل مسند أحمد كاملًا.',textAlign:TextAlign.center,style:TextStyle(color:Colors.orange,height:1.5))),
   const SizedBox(height:18),
-  if(checking)const CircularProgressIndicator()
+  if(!BookStorage.supportsExpanded(widget.book.id))const Text('لا يتوفر مصدر موثوق للنسخة الموسعة من هذا الكتاب حتى الآن.')
+  else if(checking)const CircularProgressIndicator()
   else if(downloading)...[LinearProgressIndicator(value:progress),const SizedBox(height:10),Text('جارٍ التنزيل ${(progress*100).toStringAsFixed(0)}%')]
-  else if(downloaded)...[const Icon(Icons.check_circle,color:Colors.green,size:30),const Text('الكتاب محفوظ على جهازك ويمكن قراءته دون إنترنت.'),const SizedBox(height:12),FilledButton.icon(onPressed:()=>Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>BookPage(book:widget.book))),icon:const Icon(Icons.menu_book),label:const Text('فتح الكتاب')),TextButton(onPressed:remove,child:const Text('حذف النسخة المحفوظة'))]
-  else FilledButton.icon(onPressed:start,icon:const Icon(Icons.download),label:const Text('تنزيل الكتاب وحفظه دون إنترنت')),
+  else if(downloaded)...[const Icon(Icons.check_circle,color:Colors.green,size:30),const Text('الكتاب محفوظ على جهازك ويمكن قراءته دون إنترنت.'),const SizedBox(height:12),FilledButton.icon(onPressed:()=>Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>BookPage(book:widget.book,initialExpanded:true))),icon:const Icon(Icons.menu_book),label:const Text('فتح النسخة الموسعة')),TextButton(onPressed:remove,child:const Text('حذف النسخة المحفوظة'))]
+  else FilledButton.icon(onPressed:start,icon:const Icon(Icons.download),label:const Text('تنزيل النسخة الموسعة وحفظها دون إنترنت')),
   if(error!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(error!,style:const TextStyle(color:Colors.red)))
  ])))));
 }
 
 
 class BookPage extends StatefulWidget {
-  final HadithBook book; final String? initialHadithId;
-  const BookPage({super.key,required this.book,this.initialHadithId});
+  final HadithBook book; final String? initialHadithId; final bool initialExpanded;
+  const BookPage({super.key,required this.book,this.initialHadithId,this.initialExpanded=false});
   @override State<BookPage> createState()=>_BookPageState();
 }
 class _BookPageState extends State<BookPage> {
   final search=TextEditingController();
   List<Hadith> items=[];
-  bool loading=true, failed=false;
-  @override void initState(){super.initState();load();}
+  bool loading=true, failed=false, expanded=false;
+  @override void initState(){super.initState();expanded=widget.initialExpanded;load();}
   @override void dispose(){search.dispose();super.dispose();}
   Future<void> load() async {
     try {
-      final raw=await BookStorage.read(widget.book,BookStorage.filename(widget.book));
+      final raw=await BookStorage.read(widget.book,BookStorage.filename(widget.book),expanded:expanded);
       final parsed=parseCollection(raw);
       if(!mounted)return;
       setState(()=>items=parsed);
@@ -314,11 +326,18 @@ class _BookPageState extends State<BookPage> {
     } catch(_){if(mounted)setState(()=>failed=true);}
     if(mounted)setState(()=>loading=false);
   }
+  Future<void> toggleEdition() async {
+    if(expanded){setState(()=>expanded=false);await load();return;}
+    if(!BookStorage.supportsExpanded(widget.book.id)){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('النسخة الموسعة غير متاحة لهذا الكتاب حاليًا.')));return;}
+    if(!await BookStorage.isExpandedDownloaded(widget.book)){if(mounted)Navigator.push(context,MaterialPageRoute(builder:(_)=>DownloadBookPage(book:widget.book)));return;}
+    if(mounted)setState(()=>expanded=true);
+    await load();
+  }
   String normalize(String s)=>normalizeSearchQuery(s);
   @override Widget build(BuildContext context){
     final q=normalize(search.text);
     final visible=q.isEmpty?items:items.where((h)=>normalize(h.searchText).contains(q)||h.number==q).toList();
-    return Scaffold(appBar:AppBar(title:Text(widget.book.name)),body:Column(children:[
+    return Scaffold(appBar:AppBar(title:Text('${widget.book.name}${expanded?' • الموسعة':''}'),actions:[IconButton(tooltip:expanded?'العودة للنسخة العادية':'تنزيل/عرض النسخة الموسعة',icon:Icon(expanded?Icons.text_fields:Icons.text_format),onPressed:toggleEdition)]),body:Column(children:[
       Padding(padding:const EdgeInsets.all(12),child:TextField(controller:search,onChanged:(_)=>setState((){}),decoration:InputDecoration(hintText:'ابحث في أحاديث ${widget.book.name}',prefixIcon:const Icon(Icons.search),filled:true,fillColor:const Color(0xFF17362B),border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none)))),
       if(widget.book.id=='musnad_ahmad')const Padding(padding:EdgeInsets.symmetric(horizontal:14,vertical:6),child:Text('تنبيه: بيانات هذا المصدر جزئية (1,374 حديثًا في 8 كتب)، ولا تمثل المسند كاملًا.',style:TextStyle(color:Colors.orange,height:1.5))),
       Expanded(child:loading?const Center(child:CircularProgressIndicator()):failed?const Center(child:Text('تعذر فتح بيانات هذا الكتاب.')):ListView.builder(itemCount:visible.length,itemBuilder:(context,index){final h=visible[index];return HadithTile(book:widget.book,hadith:h);})),
@@ -389,16 +408,16 @@ class DownloadsPage extends StatefulWidget {
 class _DownloadsPageState extends State<DownloadsPage>{
  late Future<List<HadithBook>> future;
  @override void initState(){super.initState();future=load();}
- Future<List<HadithBook>> load() async {final found=<HadithBook>[];for(final b in books){if(!BookStorage.isBundled(b.id)&&await BookStorage.isDownloaded(b))found.add(b);}return found;}
+ Future<List<HadithBook>> load() async {final found=<HadithBook>[];for(final b in books){if(await BookStorage.isExpandedDownloaded(b))found.add(b);}return found;}
  Future<void> remove(HadithBook book) async {await BookStorage.delete(book);if(mounted)setState(()=>future=load());}
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('إدارة التنزيلات')),body:FutureBuilder<List<HadithBook>>(future:future,builder:(context,s){
   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
   final saved=s.data??[];
-  if(saved.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('لا توجد كتب إضافية محفوظة حاليًا. نزّل الكتب من القائمة الرئيسية لتقرأها دون إنترنت.',textAlign:TextAlign.center,style:TextStyle(height:1.7))));
+  if(saved.isEmpty)return const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('لا توجد نسخ موسعة محفوظة حاليًا. النسخ العادية للكتب السبعة عشر مدمجة في التطبيق.',textAlign:TextAlign.center,style:TextStyle(height:1.7))));
   final total=saved.fold<int>(0,(sum,b)=>sum+b.expectedBytes);
   return Column(children:[
    Padding(padding:const EdgeInsets.all(14),child:Card(child:ListTile(leading:const Icon(Icons.storage),title:Text('${saved.length} كتاب محفوظ'),subtitle:Text('الحجم التقريبي: ${(total/1048576).toStringAsFixed(1)} MB')))),
-   Expanded(child:ListView.builder(itemCount:saved.length,itemBuilder:(context,i){final b=saved[i];return Card(child:ListTile(leading:const Icon(Icons.offline_pin,color:Colors.green),title:Text(b.name),subtitle:Text('${(b.expectedBytes/1048576).toStringAsFixed(1)} MB • ${b.expectedCount} حديث'),trailing:IconButton(tooltip:'حذف التنزيل',icon:const Icon(Icons.delete_outline),onPressed:()=>showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(title:const Text('حذف الكتاب؟'),content:Text('سيُحذف ${b.name} من الجهاز، ويمكن تنزيله مجددًا لاحقًا.'),actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('إلغاء')),FilledButton(onPressed:(){Navigator.pop(dialogContext);remove(b);},child:const Text('حذف'))])))));})),
+   Expanded(child:ListView.builder(itemCount:saved.length,itemBuilder:(context,i){final b=saved[i];return Card(child:ListTile(leading:const Icon(Icons.offline_pin,color:Colors.green),title:Text(b.name),subtitle:Text('نسخة موسعة • ${(b.expectedBytes/1048576).toStringAsFixed(1)} MB تقديريًا • ${b.expectedCount} حديث'),trailing:IconButton(tooltip:'حذف التنزيل',icon:const Icon(Icons.delete_outline),onPressed:()=>showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(title:const Text('حذف الكتاب؟'),content:Text('سيُحذف ${b.name} من الجهاز، ويمكن تنزيله مجددًا لاحقًا.'),actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('إلغاء')),FilledButton(onPressed:(){Navigator.pop(dialogContext);remove(b);},child:const Text('حذف'))])))));})),
   ]);
  }));
 }
@@ -412,7 +431,7 @@ class SettingsPage extends StatelessWidget {
   Card(child:ListTile(leading:const Icon(Icons.download_for_offline),title:const Text('إدارة الكتب المنزّلة'),subtitle:const Text('عرض مساحة الكتب المحفوظة وحذف ما لا تحتاجه'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DownloadsPage())))),
   const Divider(),const ListTile(title:Text('حجم خط القراءة'),subtitle:Text('تحكم بحجم نص الحديث والشرح')),
   ValueListenableBuilder<double>(valueListenable:readingFontSize,builder:(context,size,_)=>Column(children:[Slider(min:16,max:32,divisions:8,value:size,onChanged:saveFont),Text('معاينة حجم الخط',style:TextStyle(fontSize:size))])),
-  const Divider(),const ListTile(leading:Icon(Icons.offline_pin),title:Text('العمل دون إنترنت'),subtitle:Text('البخاري ومسلم مدمجان. نزّل أي كتاب آخر منفردًا لحفظه على جهازك.')),
+  const Divider(),const ListTile(leading:Icon(Icons.offline_pin),title:Text('العمل دون إنترنت'),subtitle:Text('النسخة العادية للكتب السبعة عشر مدمجة. ويمكن تنزيل النسخة الموسعة بالتشكيل للكتب التي يتوفر لها مصدر موثوق.')),
   const ListTile(leading:Icon(Icons.info_outline),title:Text('مصدر البيانات'),subtitle:Text('Jaguar16/Open-Hadith-Data v1.1.0 — النص العربي والبيانات المهيكلة.')),
  ]));
 }
@@ -478,7 +497,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage>{
   return Scaffold(appBar:AppBar(title:const Text('البحث في الأحاديث')),body:Column(children:[
    Padding(padding:const EdgeInsets.fromLTRB(12,12,12,6),child:TextField(controller:controller,onSubmitted:(_)=>searchAll(),textInputAction:TextInputAction.search,decoration:InputDecoration(hintText:'كلمة أو عبارة أو رقم حديث',prefixIcon:const Icon(Icons.search),suffixIcon:IconButton(tooltip:'مسح البحث',icon:const Icon(Icons.close),onPressed:()=>setState((){controller.clear();searched=false;results.clear();})),border:OutlineInputBorder(borderRadius:BorderRadius.circular(14))))),
    Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:Row(children:[const Text('نطاق البحث: '),Expanded(child:DropdownButton<String?>(isExpanded:true,value:selectedBook,hint:const Text('كل الكتب المتاحة'),items:[const DropdownMenuItem<String?>(value:null,child:Text('كل الكتب المتاحة')),for(final book in books)DropdownMenuItem<String?>(value:book.id,child:Text(book.name))],onChanged:(v)=>setState(()=>selectedBook=v))),IconButton(onPressed:searching?null:searchAll,tooltip:'ابدأ البحث',icon:const Icon(Icons.search))])),
-   Padding(padding:const EdgeInsets.fromLTRB(14,0,14,8),child:Align(alignment:Alignment.centerRight,child:Text('يبحث في $bundled كتابين مدمجين وأي كتاب آخر تم تنزيله على الجهاز.',style:Theme.of(context).textTheme.bodySmall))),
+   Padding(padding:const EdgeInsets.fromLTRB(14,0,14,8),child:Align(alignment:Alignment.centerRight,child:Text('يبحث دون إنترنت في النسخة العادية المدمجة للكتب السبعة عشر.',style:Theme.of(context).textTheme.bodySmall))),
    if(searching)const LinearProgressIndicator(),
    Expanded(child:!searched?FutureBuilder<SharedPreferences>(future:SharedPreferences.getInstance(),builder:(context,s){final recent=s.data?.getStringList('recent_hadith_searches')??[];if(recent.isEmpty)return const Center(child:Text('اكتب كلمة أو رقم حديث لبدء البحث.'));return ListView(padding:const EdgeInsets.all(16),children:[const Text('عمليات البحث الأخيرة',style:TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:8),for(final q in recent)ListTile(dense:true,leading:const Icon(Icons.history),title:Text(q),onTap:(){controller.text=q;searchAll();})]);}):searching&&results.isEmpty?const Center(child:Text('جارٍ البحث في الكتب المتاحة...')):results.isEmpty?const Center(child:Text('لا توجد نتائج مطابقة في الكتب المتاحة.')):ListView(children:results.map((r)=>HadithTile(book:r.book,hadith:r.hadith,highlightQuery:controller.text)).toList())),
    if(results.length>=100)const Padding(padding:EdgeInsets.all(8),child:Text('عُرضت أول 100 نتيجة. حدّد كتابًا أو استخدم عبارة أدق.')),
