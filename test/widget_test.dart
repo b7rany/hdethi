@@ -46,6 +46,26 @@ void main() {
     expect(find.text('جامع الترمذي'), findsOneWidget);
   });
 
+  testWidgets('home exposes book filtering and direct hadith search', (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const HadithiApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('ابحث عن كتاب أو مؤلف...'), findsOneWidget);
+    expect(find.text('مدمجة'), findsOneWidget);
+    expect(find.text('تنزيل منفصل'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('بحث في الأحاديث'));
+    await tester.pumpAndSettle();
+    expect(find.text('البحث في الأحاديث'), findsOneWidget);
+    expect(find.text('نطاق البحث: '), findsOneWidget);
+    expect(find.text('كلمة أو عبارة أو رقم حديث'), findsOneWidget);
+  });
+
   test('nested collection JSON parses Arabic hadiths and chapter names', () {
     final parsed = parseCollection(jsonEncode({
       'collection': {'id': 'fixture'},
