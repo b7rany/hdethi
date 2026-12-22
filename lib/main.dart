@@ -293,6 +293,7 @@ class _DownloadBookPageState extends State<DownloadBookPage>{
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text('${widget.book.name} • النسخة الموسعة')),body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440),child:Padding(padding:const EdgeInsets.all(22),child:Column(mainAxisSize:MainAxisSize.min,children:[
   const Icon(Icons.menu_book_rounded,size:76,color:Color(0xFFD8B66F)),const SizedBox(height:16),Text(widget.book.name,style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:8),Text(widget.book.author),
   const SizedBox(height:20),Text('النسخة الموسعة بالتشكيل • ${widget.book.expandedCount} سجل • الحجم ${ (widget.book.expandedBytes / (1024 * 1024)).toStringAsFixed(2)} MB'),
+  const Padding(padding:EdgeInsets.only(top:8),child:Text('ملاحظة: النسخة الموسعة من مصدر مستقل؛ لذلك قد يختلف عدد السجلات وترقيمها عن النسخة العادية.',textAlign:TextAlign.center,style:TextStyle(fontSize:12,height:1.5,color:Colors.orange))),
   if(widget.book.id=='musnad_ahmad')const Padding(padding:EdgeInsets.only(top:8),child:Text('تنبيه: بيانات هذا المصدر جزئية (1,374 حديثًا في 8 كتب)، ولا تمثل مسند أحمد كاملًا.',textAlign:TextAlign.center,style:TextStyle(color:Colors.orange,height:1.5))),
   const SizedBox(height:18),
   if(!BookStorage.supportsExpanded(widget.book.id))const Text('لا يتوفر مصدر موثوق للنسخة الموسعة من هذا الكتاب حتى الآن.')
