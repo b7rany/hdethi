@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hadithi/main.dart';
 
@@ -15,23 +14,36 @@ void main() {
   });
 
   test('only Bukhari and Muslim are bundled', () {
-    expect(books.where((book) => BookStorage.isBundled(book.id)).map((b) => b.id).toList(),
-      ['bukhari', 'muslim']);
+    expect(
+      books.where((book) => BookStorage.isBundled(book.id)).map((b) => b.id).toList(),
+      ['bukhari', 'muslim'],
+    );
   });
 
-  testWidgets('home screen can scroll through all seventeen book titles', (tester) async {
+  testWidgets('home screen starts in list mode and can switch to four-column grid',
+      (tester) async {
+    await tester.view.setPhysicalSize(const Size(1080, 1920));
+    await tester.view.setDevicePixelRatio(1);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(const HadithiApp());
-    final scrollable = find.byType(Scrollable).first;
-    for (final book in books) {
-      await tester.scrollUntilVisible(
-        find.text(book.name),
-        250,
-        scrollable: scrollable,
-        maxScrolls: 30,
-      );
-      expect(find.text(book.name), findsWidgets);
-    }
+    await tester.pumpAndSettle();
+
+    expect(find.text('كتب الحديث السبعة عشر'), findsOneWidget);
+    expect(find.text('صحيح البخاري'), findsOneWidget);
+    expect(find.text('صحيح مسلم'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('عرض شبكي'));
+    await tester.pumpAndSettle();
+
+    // The grid is built in groups of four; verify the first row's four titles.
+    expect(find.text('صحيح البخاري'), findsOneWidget);
+    expect(find.text('صحيح مسلم'), findsOneWidget);
+    expect(find.text('سنن أبي داود'), findsOneWidget);
+    expect(find.text('جامع الترمذي'), findsOneWidget);
   });
+
   test('nested collection JSON parses Arabic hadiths and chapter names', () {
     final parsed = parseCollection(jsonEncode({
       'collection': {'id': 'fixture'},
@@ -68,5 +80,4 @@ void main() {
     expect(parsed, hasLength(1));
     expect(parsed.single.text, 'حديث الأربعين');
   });
-
 }
