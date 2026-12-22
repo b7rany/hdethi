@@ -27,12 +27,15 @@ jobs:
       - name: Fetch pinned datasets and verify checksums
         run: python scripts/fetch_hadith_sources.py
 
-      - name: Upload source audit report
+      - name: Normalize 17 collections into offline JSONL
+        run: python scripts/build_hadithi_dataset.py
+
+      - name: Upload normalized dataset and audit report
         uses: actions/upload-artifact@v4
         with:
-          name: hadith-source-audit
+          name: hadithi-17-books-normalized
           path: |
             build/hadith-source-audit/source-audit.json
-            build/hadith-source-audit/source-payload/**
+            build/hadith-source-audit/normalized/**
           if-no-files-found: error
           retention-days: 14
