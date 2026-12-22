@@ -322,7 +322,7 @@ class _BookPageState extends State<BookPage> {
       final raw=await BookStorage.read(widget.book,BookStorage.filename(widget.book),expanded:expanded);
       final parsed=parseCollection(raw);
       if(!mounted)return;
-      setState(()=>{items=parsed,failed=false});
+      setState(() { items=parsed; failed=false; });
       final target=widget.initialHadithId;if(target!=null){final at=parsed.indexWhere((h)=>h.number==target);if(at>=0)WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)Navigator.push(context,MaterialPageRoute(builder:(_)=>HadithPage(book:widget.book,hadith:parsed[at])));});}
     } catch(_){if(mounted)setState(()=>failed=true);}
     if(mounted)setState(()=>loading=false);
