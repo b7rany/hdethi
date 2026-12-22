@@ -144,7 +144,7 @@ class _HomePageState extends State<HomePage>{
     const SizedBox(height:10),
     if(visible.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد كتب مطابقة للبحث.')))
     else if(listMode) ...visible.map((b)=>Padding(padding:const EdgeInsets.only(bottom:8),child:_BookListTile(book:b)))
-    else ...[for(var i=0;i<visible.length;i+=4)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:_BookCard(book:visible[i])),const SizedBox(width:5),Expanded(child:i+1<visible.length?_BookCard(book:visible[i+1]):const SizedBox()),const SizedBox(width:5),Expanded(child:i+2<visible.length?_BookCard(book:visible[i+2]):const SizedBox()),const SizedBox(width:5),Expanded(child:i+3<visible.length?_BookCard(book:visible[i+3]):const SizedBox())])],
+    else ...[for(var i=0;i<visible.length;i+=3)Padding(padding:const EdgeInsets.only(bottom:8),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[for(var j=0;j<3;j++)... [if(j>0)const SizedBox(width:8),Expanded(child:i+j<visible.length?_BookCard(book:visible[i+j]):const SizedBox(height:184))]]) )],
     const SizedBox(height:14),
     FutureBuilder<SharedPreferences>(future:SharedPreferences.getInstance(),builder:(context,s){final id=s.data?.getString('last_hadith_id');final bid=s.data?.getString('last_book_id');if(id==null||bid==null)return const SizedBox.shrink();final book=books.firstWhere((x)=>x.id==bid,orElse:()=>books.first);return Card(child:ListTile(leading:const Icon(Icons.history,color:Color(0xFFD8B66F)),title:const Text('متابعة القراءة'),subtitle:Text('${book.name} • الحديث رقم $id'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookPage(book:book,initialHadithId:id)))));}),
     Card(child:ListTile(leading:const Icon(Icons.bookmark_outline,color:Color(0xFFD8B66F)),title:const Text('الأحاديث المفضلة'),subtitle:const Text('ارجع إلى الأحاديث التي حفظتها'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage())))),
@@ -161,22 +161,27 @@ class _BookCard extends StatelessWidget {
   final HadithBook book;
   const _BookCard({required this.book});
   @override
-  Widget build(BuildContext context) => Card(child: InkWell(
-    borderRadius: BorderRadius.circular(18),
-    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookStorage.isBundled(book.id)?BookPage(book:book):DownloadBookPage(book:book))),
-    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 14),
-      child: Column(children: [
-        const Icon(Icons.menu_book_rounded, size: 34, color: Color(0xFFD8B66F)),
-        const SizedBox(height: 10),
-        Text(book.name, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFF4EBD8))),
-        const SizedBox(height: 5),
-        Text(book.author, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFFB8C9BE))),
-        const SizedBox(height:6),
-        FutureBuilder<bool>(future:BookStorage.isDownloaded(book),builder:(context,s){final ready=s.data==true;final bundled=BookStorage.isBundled(book.id);return Row(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(bundled?Icons.offline_pin:ready?Icons.check_circle:Icons.download,size:13,color:bundled||ready?Colors.green:const Color(0xFFD8B66F)),const SizedBox(width:3),Flexible(child:Text(bundled?'مدمج':ready?'تم التنزيل':'تنزيل',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:10,color:Color(0xFFB8C9BE))))]);}),
-      ])),
-  ));
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primary = Theme.of(context).colorScheme.onSurface;
+    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
+    return SizedBox(height:184, child: Card(
+      clipBehavior:Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BookStorage.isBundled(book.id)?BookPage(book:book):DownloadBookPage(book:book))),
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal:5, vertical:12),
+          child: Column(mainAxisAlignment:MainAxisAlignment.start,children: [
+            Container(width:48,height:48,decoration:BoxDecoration(color:const Color(0xFFD8B66F).withOpacity(.16),borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.menu_book_rounded,size:30,color:Color(0xFFD8B66F))),
+            const SizedBox(height:8),
+            Text(book.name,textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.bold,fontSize:13,color:primary,height:1.3)),
+            const SizedBox(height:4),
+            Expanded(child:Text(book.author,textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:10,color:secondary,height:1.25))),
+            FutureBuilder<bool>(future:BookStorage.isDownloaded(book),builder:(context,s){final ready=s.data==true;final bundled=BookStorage.isBundled(book.id);return Row(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(bundled?Icons.offline_pin:ready?Icons.check_circle:Icons.download,size:13,color:bundled||ready?Colors.green:const Color(0xFFD8B66F)),const SizedBox(width:3),Flexible(child:Text(bundled?'مدمج':ready?'تم التنزيل':'تنزيل',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:10,color:secondary)))]);}),
+          ])),
+      ),
+    ));
+  }
 }
-
 
 class DownloadBookPage extends StatefulWidget {
  final HadithBook book;const DownloadBookPage({super.key,required this.book});
