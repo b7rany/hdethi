@@ -496,7 +496,7 @@ class _ReadingHistoryPageState extends State<ReadingHistoryPage> {
 
 class FavoritesPage extends StatefulWidget {const FavoritesPage({super.key});@override State<FavoritesPage> createState()=>_FavoritesPageState();}
 class _FavoritesPageState extends State<FavoritesPage>{
- List<({HadithBook book,Hadith hadith})> saved=[];bool loading=true;
+ List<({HadithBook book,Hadith hadith})> saved=[];bool loading=true;String category='الكل';
  @override void initState(){super.initState();loadSaved();}
  Future<void> loadSaved() async {
   final prefs=await SharedPreferences.getInstance();final ids=prefs.getStringList('favorites')??[];
@@ -511,5 +511,13 @@ class _FavoritesPageState extends State<FavoritesPage>{
   }
   if(mounted)setState(() { saved=found; loading=false; });
  }
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('الأحاديث المفضلة')),body:loading?const Center(child:CircularProgressIndicator()):saved.isEmpty?const Center(child:Text('لا توجد أحاديث محفوظة بعد.')):ListView(children:saved.map((x)=>HadithTile(book:x.book,hadith:x.hadith)).toList()));
+ @override Widget build(BuildContext context){
+  final categories=['الكل','الصحاح','السنن','المسانيد','الموطآت','المتون المختارة'];
+  final visible=saved.where((x)=>category=='الكل'||x.book.category==category).toList();
+  return Scaffold(appBar:AppBar(title:const Text('الأحاديث المفضلة')),body:loading?const Center(child:CircularProgressIndicator()):saved.isEmpty?const Center(child:Text('لا توجد أحاديث محفوظة بعد.')):Column(children:[
+   SizedBox(height:52,child:ListView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:12),children:[for(final item in categories)Padding(padding:const EdgeInsetsDirectional.only(end:8),child:ChoiceChip(label:Text(item),selected:category==item,onSelected:(_)=>setState(()=>category=item)))])),
+   Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:4),child:Align(alignment:AlignmentDirectional.centerStart,child:Text('${visible.length} حديث محفوظ',style:Theme.of(context).textTheme.bodySmall))),
+   Expanded(child:visible.isEmpty?const Center(child:Text('لا توجد محفوظات في هذا التصنيف.')):ListView(children:visible.map((x)=>HadithTile(book:x.book,hadith:x.hadith)).toList())),
+  ]));
+ }
 }
