@@ -29,6 +29,7 @@ void main() {
     expect(books.where((book) => BookStorage.supportsExpanded(book.id)).length, 9);
     expect(BookStorage.supportsExpanded('musnad_ahmad'), isTrue);
     expect(BookStorage.supportsExpanded('adab'), isFalse);
+    expect(books.where((book) => BookStorage.supportsExpanded(book.id)).every((book) => book.expandedCount > 0 && book.expandedBytes > 0), isTrue);
   });
 
   testWidgets('home screen starts in list mode and can switch to four-column grid',
@@ -106,6 +107,22 @@ void main() {
     expect(parsed.single.chapter, 'باب النية');
     expect(parsed.single.searchText, contains('الأعمال بالنيات'));
     expect(parsed.single.explanation, isEmpty);
+  });
+
+  test('expanded collection JSON preserves its explanation field', () {
+    final parsed = parseCollection(jsonEncode({
+      'collection': {'id': 'bukhari'},
+      'hadiths': [
+        {
+          'hadith_number': '1',
+          'text_ar': 'نص الحديث المشكول',
+          'explanation_ar': 'شرح مرفق من المصدر'
+        }
+      ]
+    }));
+    expect(parsed, hasLength(1));
+    expect(parsed.single.text, 'نص الحديث المشكول');
+    expect(parsed.single.explanation, 'شرح مرفق من المصدر');
   });
 
   test('flat collection JSON parses the forty hadith collections', () {
