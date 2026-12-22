@@ -327,7 +327,7 @@ class GlobalSearchPage extends StatefulWidget {
 class _GlobalSearchPageState extends State<GlobalSearchPage>{
  final controller=TextEditingController();final results=<({HadithBook book,Hadith hadith})>[];
  bool searching=false,searched=false;String? selectedBook;
- String norm(String s)=>s.replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'),'').replaceAll(RegExp(r'\s+'),' ').trim();
+ String norm(String s)=>s.replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'),'').replaceAllMapped(RegExp(r'[٠-٩۰-۹]'),(m){final c=m[0]!.codeUnitAt(0);return String.fromCharCode(c>=0x06F0?c-0x06F0+48:c-0x0660+48);}).replaceAll(RegExp(r'\s+'),' ').trim();
  @override void initState(){super.initState();controller.text=widget.initialQuery;}
  Future<void> searchAll() async {
   final q=norm(controller.text);if(q.isEmpty||searching)return;FocusManager.instance.primaryFocus?.unfocus();
