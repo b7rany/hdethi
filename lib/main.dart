@@ -294,7 +294,7 @@ class _DownloadBookPageState extends State<DownloadBookPage>{
   const Icon(Icons.menu_book_rounded,size:76,color:Color(0xFFD8B66F)),const SizedBox(height:16),Text(widget.book.name,style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:8),Text(widget.book.author),
   const SizedBox(height:20),Text('النسخة الموسعة بالتشكيل • ${widget.book.expandedCount} سجل • الحجم ${ (widget.book.expandedBytes / (1024 * 1024)).toStringAsFixed(2)} MB'),
   const Padding(padding:EdgeInsets.only(top:8),child:Text('ملاحظة: النسخة الموسعة من مصدر مستقل؛ لذلك قد يختلف عدد السجلات وترقيمها عن النسخة العادية.',textAlign:TextAlign.center,style:TextStyle(fontSize:12,height:1.5,color:Colors.orange))),
-  if(widget.book.id=='musnad_ahmad')const Padding(padding:EdgeInsets.only(top:8),child:Text('تنبيه: بيانات هذا المصدر جزئية (1,374 حديثًا في 8 كتب)، ولا تمثل مسند أحمد كاملًا.',textAlign:TextAlign.center,style:TextStyle(color:Colors.orange,height:1.5))),
+  if(widget.book.id=='musnad_ahmad')const Padding(padding:EdgeInsets.only(top:8),child:Text('النسخة العادية تضم 1,374 حديثًا في 8 كتب، أما ملف النسخة الموسعة فيضم 26,363 سجلًا. يلزم التحقق العلمي من اكتمال كل مصدر.',textAlign:TextAlign.center,style:TextStyle(color:Colors.orange,height:1.5))),
   const SizedBox(height:18),
   if(!BookStorage.supportsExpanded(widget.book.id))const Text('لا يتوفر مصدر موثوق للنسخة الموسعة من هذا الكتاب حتى الآن.')
   else if(checking)const CircularProgressIndicator()
@@ -341,7 +341,7 @@ class _BookPageState extends State<BookPage> {
     final visible=q.isEmpty?items:items.where((h)=>normalize(h.searchText).contains(q)||h.number==q).toList();
     return Scaffold(appBar:AppBar(title:Text('${widget.book.name}${expanded?' • الموسعة':''}'),actions:[IconButton(tooltip:expanded?'العودة للنسخة العادية':'تنزيل/عرض النسخة الموسعة',icon:Icon(expanded?Icons.text_fields:Icons.text_format),onPressed:toggleEdition)]),body:Column(children:[
       Padding(padding:const EdgeInsets.all(12),child:TextField(controller:search,onChanged:(_)=>setState((){}),decoration:InputDecoration(hintText:'ابحث في أحاديث ${widget.book.name}',prefixIcon:const Icon(Icons.search),filled:true,fillColor:const Color(0xFF17362B),border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none)))),
-      if(widget.book.id=='musnad_ahmad')const Padding(padding:EdgeInsets.symmetric(horizontal:14,vertical:6),child:Text('تنبيه: بيانات هذا المصدر جزئية (1,374 حديثًا في 8 كتب)، ولا تمثل المسند كاملًا.',style:TextStyle(color:Colors.orange,height:1.5))),
+      if(widget.book.id=='musnad_ahmad')Padding(padding:const EdgeInsets.symmetric(horizontal:14,vertical:6),child:Text(expanded?'تنبيه: تحتوي النسخة الموسعة على 26,363 سجلًا بحسب ملف المصدر، ولا نجزم باكتمالها مقارنة بجميع طبعات المسند.':'تنبيه: تحتوي النسخة العادية على 1,374 حديثًا في 8 كتب فقط، ولا تمثل المسند كاملًا.',style:const TextStyle(color:Colors.orange,height:1.5))),
       Expanded(child:loading?const Center(child:CircularProgressIndicator()):failed?const Center(child:Text('تعذر فتح بيانات هذا الكتاب.')):ListView.builder(itemCount:visible.length,itemBuilder:(context,index){final h=visible[index];return HadithTile(book:widget.book,hadith:h);})),
       if(!loading&&!failed)Padding(padding:const EdgeInsets.all(8),child:Text('${visible.length} حديث',style:const TextStyle(color:Color(0xFFB8C9BE)))),
     ]));
