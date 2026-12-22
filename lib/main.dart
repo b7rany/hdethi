@@ -339,19 +339,19 @@ class _GlobalSearchPageState extends State<GlobalSearchPage>{
  bool searching=false,searched=false;String? selectedBook;
  String norm(String s)=>normalizeSearchQuery(s);
  @override void initState(){super.initState();controller.text=widget.initialQuery;}
- Future<int> relevance(HadithBook book, Hadith hadith, String q) {
+ int relevance(HadithBook book, Hadith hadith, String q) {
   final number = norm(hadith.number);
   final text = norm(hadith.text);
   final chapter = norm(hadith.chapter);
   final searchText = norm(hadith.searchText);
-  if (number == q) return Future.value(1000);
-  if (text == q || searchText.trim() == q) return Future.value(900);
-  if (text.startsWith(q)) return Future.value(700);
-  if (text.contains(q)) return Future.value(600);
-  if (chapter.contains(q)) return Future.value(400);
-  if (searchText.contains(q)) return Future.value(300);
-  if (norm(book.name).contains(q) || norm(book.author).contains(q)) return Future.value(200);
-  return Future.value(0);
+  if (number == q) return 1000;
+  if (text == q || searchText.trim() == q) return 900;
+  if (text.startsWith(q)) return 700;
+  if (text.contains(q)) return 600;
+  if (chapter.contains(q)) return 400;
+  if (searchText.contains(q)) return 300;
+  if (norm(book.name).contains(q) || norm(book.author).contains(q)) return 200;
+  return 0;
  }
  Future<void> searchAll() async {
   final q=norm(controller.text);
@@ -365,7 +365,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage>{
     if(!await BookStorage.isDownloaded(book))continue;
     final parsed=parseCollection(await BookStorage.read(book,BookStorage.filename(book)));
     for(final h in parsed){
-     final score=await relevance(book,h,q);
+     final score=relevance(book,h,q);
      if(score>0)ranked.add((book:book,hadith:h,score:score));
     }
    }catch(_){}
