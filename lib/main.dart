@@ -120,7 +120,7 @@ class HomePage extends StatefulWidget {
  @override State<HomePage> createState()=>_HomePageState();
 }
 class _HomePageState extends State<HomePage>{
- final search=TextEditingController();bool listMode=false;
+ final search=TextEditingController();bool listMode=true;
  @override void dispose(){search.dispose();super.dispose();}
  @override Widget build(BuildContext context){
   final q=search.text.trim();
