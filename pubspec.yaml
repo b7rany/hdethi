@@ -20,4 +20,20 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - data/hadith_v1/
+    - data/hadith_v1/bukhari.json
+    - data/hadith_v1/muslim.json
+    - data/hadith_v1/abudawud.json
+    - data/hadith_v1/tirmidhi.json
+    - data/hadith_v1/nasai.json
+    - data/hadith_v1/ibnmajah.json
+    - data/hadith_v1/malik.json
+    - data/hadith_v1/ahmad.json
+    - data/hadith_v1/darimi.json
+    - data/hadith_v1/adab.json
+    - data/hadith_v1/riyadussalihin.json
+    - data/hadith_v1/shamail.json
+    - data/hadith_v1/bulugh.json
+    - data/hadith_v1/mishkat.json
+    - data/hadith_v1/nawawi40.json
+    - data/hadith_v1/qudsi40.json
+    - data/hadith_v1/shahwaliullah40.json
