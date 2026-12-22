@@ -92,6 +92,34 @@ class BookStorage {
  }
 }
 
+TextSpan highlightedHadithSpan(BuildContext context,String source,String query) {
+ final q=normalizeSearchQuery(query);
+ if(q.isEmpty)return TextSpan(text:source);
+ final normalized=<String>[];
+ final starts=<int>[],ends=<int>[];
+ var offset=0;
+ for(final rune in source.runes){
+  final char=String.fromCharCode(rune);
+  final start=offset;offset+=char.length;
+  if((rune>=0x064B&&rune<=0x065F)||rune==0x0670||rune==0x0640)continue;
+  if(rune>=0x0660&&rune<=0x0669){normalized.add(String.fromCharCode(rune-0x0660+48));starts.add(start);ends.add(offset);continue;}
+  if(rune>=0x06F0&&rune<=0x06F9){normalized.add(String.fromCharCode(rune-0x06F0+48));starts.add(start);ends.add(offset);continue;}
+  if((rune>=0x0621&&rune<=0x064A)||(rune>=48&&rune<=57)||rune==32){
+   normalized.add(char);starts.add(start);ends.add(offset);
+  }
+ }
+ final clean=normalized.join();
+ final at=clean.indexOf(q);
+ if(at<0||at+q.length>starts.length)return TextSpan(text:source);
+ final from=starts[at],to=ends[at+q.length-1];
+ final base=Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize:17,height:1.9)??const TextStyle(fontSize:17,height:1.9);
+ return TextSpan(style:base,children:[
+  if(from>0)TextSpan(text:source.substring(0,from)),
+  TextSpan(text:source.substring(from,to),style:base.copyWith(backgroundColor:const Color(0x66D8B66F),fontWeight:FontWeight.bold)),
+  if(to<source.length)TextSpan(text:source.substring(to)),
+ ]);
+}
+
 String normalizeSearchQuery(String value)=>value
  .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'),'')
  .replaceAllMapped(RegExp(r'[٠-٩۰-۹]'),(m){final c=m[0]!.codeUnitAt(0);return String.fromCharCode(c>=0x06F0?c-0x06F0+48:c-0x0660+48);})
@@ -300,12 +328,12 @@ class _BookPageState extends State<BookPage> {
 }
 
 class HadithTile extends StatelessWidget {
-  final HadithBook book; final Hadith hadith;
-  const HadithTile({super.key,required this.book,required this.hadith});
+  final HadithBook book; final Hadith hadith; final String? highlightQuery;
+  const HadithTile({super.key,required this.book,required this.hadith,this.highlightQuery});
   @override Widget build(BuildContext context)=>Card(margin:const EdgeInsets.fromLTRB(12,4,12,8),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:() async {final p=await SharedPreferences.getInstance();await p.setString('last_book_id',book.id);await p.setString('last_hadith_id',hadith.number);final history=p.getStringList('reading_history')??[];final key='${book.id}:${hadith.number}';history.remove(key);history.insert(0,key);await p.setStringList('reading_history',history.take(100).toList());if(context.mounted)Navigator.push(context,MaterialPageRoute(builder:(_)=>HadithPage(book:book,hadith:hadith)));},child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Row(children:[Text('حديث رقم ${hadith.number}',style:const TextStyle(color:Color(0xFFD8B66F),fontWeight:FontWeight.bold)),const Spacer(),const Icon(Icons.open_in_new,size:16,color:Color(0xFFB8C9BE))]),
     if(hadith.chapter.isNotEmpty)Padding(padding:const EdgeInsets.only(top:5),child:Text(hadith.chapter,style:const TextStyle(fontSize:12,color:Color(0xFFB8C9BE)))),
-    const SizedBox(height:10),Text(hadith.text,maxLines:4,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:17,height:1.9,color:Color(0xFFF4EBD8))),
+    const SizedBox(height:10),Text.rich(highlightQuery==null?TextSpan(text:hadith.text,style:const TextStyle(fontSize:17,height:1.9,color:Color(0xFFF4EBD8))):highlightedHadithSpan(context,hadith.text,highlightQuery!),maxLines:4,overflow:TextOverflow.ellipsis),
   ]))));
 }
 
@@ -452,7 +480,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage>{
    Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:Row(children:[const Text('نطاق البحث: '),Expanded(child:DropdownButton<String?>(isExpanded:true,value:selectedBook,hint:const Text('كل الكتب المتاحة'),items:[const DropdownMenuItem<String?>(value:null,child:Text('كل الكتب المتاحة')),for(final book in books)DropdownMenuItem<String?>(value:book.id,child:Text(book.name))],onChanged:(v)=>setState(()=>selectedBook=v))),IconButton(onPressed:searching?null:searchAll,tooltip:'ابدأ البحث',icon:const Icon(Icons.search))])),
    Padding(padding:const EdgeInsets.fromLTRB(14,0,14,8),child:Align(alignment:Alignment.centerRight,child:Text('يبحث في $bundled كتابين مدمجين وأي كتاب آخر تم تنزيله على الجهاز.',style:Theme.of(context).textTheme.bodySmall))),
    if(searching)const LinearProgressIndicator(),
-   Expanded(child:!searched?FutureBuilder<SharedPreferences>(future:SharedPreferences.getInstance(),builder:(context,s){final recent=s.data?.getStringList('recent_hadith_searches')??[];if(recent.isEmpty)return const Center(child:Text('اكتب كلمة أو رقم حديث لبدء البحث.'));return ListView(padding:const EdgeInsets.all(16),children:[const Text('عمليات البحث الأخيرة',style:TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:8),for(final q in recent)ListTile(dense:true,leading:const Icon(Icons.history),title:Text(q),onTap:(){controller.text=q;searchAll();})]);}):searching&&results.isEmpty?const Center(child:Text('جارٍ البحث في الكتب المتاحة...')):results.isEmpty?const Center(child:Text('لا توجد نتائج مطابقة في الكتب المتاحة.')):ListView(children:results.map((r)=>HadithTile(book:r.book,hadith:r.hadith)).toList())),
+   Expanded(child:!searched?FutureBuilder<SharedPreferences>(future:SharedPreferences.getInstance(),builder:(context,s){final recent=s.data?.getStringList('recent_hadith_searches')??[];if(recent.isEmpty)return const Center(child:Text('اكتب كلمة أو رقم حديث لبدء البحث.'));return ListView(padding:const EdgeInsets.all(16),children:[const Text('عمليات البحث الأخيرة',style:TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:8),for(final q in recent)ListTile(dense:true,leading:const Icon(Icons.history),title:Text(q),onTap:(){controller.text=q;searchAll();})]);}):searching&&results.isEmpty?const Center(child:Text('جارٍ البحث في الكتب المتاحة...')):results.isEmpty?const Center(child:Text('لا توجد نتائج مطابقة في الكتب المتاحة.')):ListView(children:results.map((r)=>HadithTile(book:r.book,hadith:r.hadith,highlightQuery:controller.text)).toList())),
    if(results.length>=100)const Padding(padding:EdgeInsets.all(8),child:Text('عُرضت أول 100 نتيجة. حدّد كتابًا أو استخدم عبارة أدق.')),
   ]));
  }
