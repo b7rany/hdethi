@@ -39,7 +39,6 @@ with urllib.request.urlopen(request, timeout=180) as response, archive.open("wb"
 
 with zipfile.ZipFile(archive) as zf:
     names = zf.namelist()
-    print("Archive entries:", names)
     for collection_id in COLLECTIONS:
         candidates = [
             n for n in names
