@@ -144,6 +144,14 @@ class _HomePageState extends State<HomePage>{
    actions:[Directionality(textDirection:TextDirection.ltr,child:Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'الإعدادات',icon:const Icon(Icons.settings),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SettingsPage()))),IconButton(tooltip:listMode?'عرض شبكي':'عرض قائمة',icon:Icon(listMode?Icons.grid_view:Icons.view_list),onPressed:()=>setState(()=>listMode=!listMode))]))]),
    body:ListView(padding:const EdgeInsets.fromLTRB(14,8,14,22),children:[
     Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF1E4938),Color(0xFF102A22)]),borderRadius:BorderRadius.circular(22),border:Border.all(color:const Color(0xFFB99755).withOpacity(.45))),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('السنة النبوية بين يديك',style:TextStyle(fontSize:21,fontWeight:FontWeight.bold,color:Color(0xFFF4EBD8))),SizedBox(height:8),Text('اقرأ وابحث في كتب الحديث، واحفظ الكتب التي تحتاجها لتعمل دون اتصال بالإنترنت.',style:TextStyle(color:Color(0xFFE0D2B5),height:1.6))])),
+    const SizedBox(height:12),
+    Card(child:ListTile(
+      leading:const CircleAvatar(child:Icon(Icons.today)),
+      title:const Text('حديث اليوم'),
+      subtitle:const Text('حديث مختار يوميًا من صحيح البخاري وصحيح مسلم'),
+      trailing:const Icon(Icons.chevron_left),
+      onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const DailyHadithPage())),
+    )),
     const SizedBox(height:16),
     TextField(controller:search,onChanged:(_)=>setState(()=>filter='الكل'),onSubmitted:openSearch,decoration:InputDecoration(hintText:'ابحث عن كتاب أو مؤلف...',prefixIcon:const Icon(Icons.search),suffixIcon:IconButton(tooltip:'بحث في نصوص الأحاديث',icon:const Icon(Icons.manage_search),onPressed:()=>openSearch(search.text)),filled:true,border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none))),
     const SizedBox(height:10),SizedBox(height:42,child:ListView(scrollDirection:Axis.horizontal,children:[for(final item in ['الكل','مدمجة','تنزيل منفصل','الصحاح','السنن','المسانيد','الموطآت','المتون المختارة'])Padding(padding:const EdgeInsetsDirectional.only(end:8),child:ChoiceChip(label:Text(item),selected:filter==item,onSelected:(_)=>setState(()=>filter=item)))])),
@@ -159,6 +167,49 @@ class _HomePageState extends State<HomePage>{
    ]));
  }
 }
+class DailyHadithPage extends StatelessWidget {
+ const DailyHadithPage({super.key});
+ Future<({HadithBook book, Hadith hadith})> loadDaily() async {
+  final available=<({HadithBook book, Hadith hadith})>[];
+  for(final id in ['bukhari','muslim']){
+   final book=books.firstWhere((b)=>b.id==id);
+   final parsed=parseCollection(await BookStorage.read(book,BookStorage.filename(book)));
+   available.addAll(parsed.map((h)=>(book:book,hadith:h)));
+  }
+  if(available.isEmpty)throw StateError('لا توجد أحاديث متاحة');
+  final today=DateTime.now();
+  final dayNumber=today.difference(DateTime(2024,1,1)).inDays.abs();
+  return available[dayNumber%available.length];
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+  appBar:AppBar(title:const Text('حديث اليوم')),
+  body:FutureBuilder<({HadithBook book, Hadith hadith})>(
+   future:loadDaily(),
+   builder:(context,s){
+    if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+    if(s.hasError||!s.hasData)return const Center(child:Text('تعذر تحميل حديث اليوم.'));
+    final item=s.data!;
+    return ListView(padding:const EdgeInsets.all(12),children:[
+     Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('حديث اليوم',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold,color:Color(0xFFD8B66F))),
+      const SizedBox(height:8),
+      Text(item.book.name,style:Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height:16),
+      Text(item.hadith.text,style:TextStyle(fontSize:readingFontSize.value,height:2.0)),
+      if(item.hadith.chapter.isNotEmpty)Padding(padding:const EdgeInsets.only(top:12),child:Text(item.hadith.chapter,style:Theme.of(context).textTheme.bodySmall)),
+      const SizedBox(height:16),
+      Align(alignment:AlignmentDirectional.centerEnd,child:FilledButton.icon(
+       onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>HadithPage(book:item.book,hadith:item.hadith))),
+       icon:const Icon(Icons.menu_book),label:const Text('فتح الحديث وأدواته'),
+      )),
+     ]))),
+     const Padding(padding:EdgeInsets.all(12),child:Text('يُختار الحديث تلقائيًا بحسب تاريخ اليوم من الكتابين المدمجين، ويعمل دون اتصال بالإنترنت.',textAlign:TextAlign.center)),
+    ]);
+   },
+  ),
+ );
+}
+
 class _BookListTile extends StatelessWidget{
  final HadithBook book;const _BookListTile({required this.book});
  @override Widget build(BuildContext context)=>Card(child:ListTile(leading:const Icon(Icons.menu_book_rounded,color:Color(0xFFD8B66F),size:32),title:Text(book.name,style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(book.author),trailing:FutureBuilder<bool>(future:BookStorage.isDownloaded(book),builder:(context,s)=>Icon(BookStorage.isBundled(book.id)?Icons.offline_pin:s.data==true?Icons.check_circle:Icons.download,color:const Color(0xFFD8B66F))),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookStorage.isBundled(book.id)?BookPage(book:book):DownloadBookPage(book:book)))));
