@@ -27,7 +27,7 @@ void main() {
     );
   });
 
-  testWidgets('home screen starts in list mode and can switch to four-column grid',
+  testWidgets('home screen starts in list mode and can switch to balanced three-column grid',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 1;
@@ -44,11 +44,11 @@ void main() {
     await tester.tap(find.byTooltip('عرض شبكي'));
     await tester.pumpAndSettle();
 
-    // The grid is built in groups of four; verify the first row's four titles.
+    // The grid is built in groups of three; verify the first row's three titles.
     expect(find.text('صحيح البخاري'), findsOneWidget);
     expect(find.text('صحيح مسلم'), findsOneWidget);
     expect(find.text('سنن أبي داود'), findsOneWidget);
-    expect(find.text('جامع الترمذي'), findsOneWidget);
+    expect(find.text('جامع الترمذي'), findsNothing);
   });
 
   testWidgets('home exposes book filtering and direct hadith search', (tester) async {
