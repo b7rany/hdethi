@@ -5,6 +5,8 @@ from __future__ import annotations
 import csv
 import json
 import pathlib
+import time
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -48,10 +50,45 @@ OUT = ROOT / "data" / "hadith_v1"
 OUT.mkdir(parents=True, exist_ok=True)
 archive = ROOT / "build" / "collections-json.zip"
 archive.parent.mkdir(parents=True, exist_ok=True)
-request = urllib.request.Request(URL, headers={"User-Agent": "Hadithi-data-builder"})
-with urllib.request.urlopen(request, timeout=180) as response, archive.open("wb") as target:
-    while chunk := response.read(1024 * 1024):
-        target.write(chunk)
+def download_with_retry(url: str, destination, *, timeout: int = 180) -> None:
+    """Download a source file with bounded retries for transient upstream failures."""
+    request = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Hadithi-data-builder",
+            "Accept": "*/*",
+            "Connection": "close",
+        },
+    )
+    last_error = None
+    for attempt in range(1, 7):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                with destination.open("wb") as target:
+                    while chunk := response.read(1024 * 1024):
+                        target.write(chunk)
+            if destination.stat().st_size == 0:
+                raise RuntimeError(f"Downloaded an empty file from {url}")
+            return
+        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, ConnectionError, OSError) as error:
+            last_error = error
+            # Retry rate limits, server errors, and transient network failures.
+            status = getattr(error, "code", None)
+            if status is not None and status < 500 and status != 429:
+                raise
+            if attempt == 6:
+                break
+            delay = min(60, 5 * (2 ** (attempt - 1)))
+            print(
+                f"Temporary download failure (attempt {attempt}/6): {error}. "
+                f"Retrying in {delay}s...",
+                flush=True,
+            )
+            time.sleep(delay)
+    raise RuntimeError(f"Could not download {url} after 6 attempts: {last_error}") from last_error
+
+
+download_with_retry(URL, archive, timeout=240)
 
 with zipfile.ZipFile(archive) as zf:
     names = zf.namelist()
@@ -112,6 +149,5 @@ for collection_id, relative_path in EXPANDED_CSV.items():
     print(f"EXPANDED | {collection_id} | {len(hadiths)} records | {len(encoded)} bytes")
 
 license_url = f"https://raw.githubusercontent.com/Jaguar16/open-hadith-data/{TAG}/DATA_LICENSE.md"
-with urllib.request.urlopen(license_url, timeout=60) as response:
-    (OUT / "DATA_LICENSE.md").write_bytes(response.read())
+download_with_retry(license_url, OUT / "DATA_LICENSE.md", timeout=60)
 print(f"Prepared {len(COLLECTIONS)} bundled standard collections and {len(EXPANDED_CSV)} optional expanded collections.")
