@@ -32,7 +32,7 @@ void main() {
     expect(books.where((book) => BookStorage.supportsExpanded(book.id)).every((book) => book.expandedCount > 0 && book.expandedBytes > 0), isTrue);
   });
 
-  testWidgets('home screen starts in list mode and can switch to four-column grid',
+  testWidgets('home screen starts in list mode and can switch to three-column grid',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 1;
@@ -49,11 +49,14 @@ void main() {
     await tester.tap(find.byTooltip('عرض شبكي'));
     await tester.pumpAndSettle();
 
-    // The grid is built in groups of four; verify the first row's four titles.
-    expect(find.text('صحيح البخاري'), findsOneWidget);
-    expect(find.text('صحيح مسلم'), findsOneWidget);
-    expect(find.text('سنن أبي داود'), findsOneWidget);
-    expect(find.text('سنن النسائي'), findsOneWidget);
+    // The first three books share a row; the fourth starts the next row.
+    final bukhariY = tester.getTopLeft(find.text('صحيح البخاري')).dy;
+    final muslimY = tester.getTopLeft(find.text('صحيح مسلم')).dy;
+    final abuDawudY = tester.getTopLeft(find.text('سنن أبي داود')).dy;
+    final tirmidhiY = tester.getTopLeft(find.text('جامع الترمذي')).dy;
+    expect((bukhariY - muslimY).abs(), lessThan(1));
+    expect((bukhariY - abuDawudY).abs(), lessThan(1));
+    expect(tirmidhiY, greaterThan(bukhariY));
   });
 
   testWidgets('home exposes book filtering and direct hadith search', (tester) async {
