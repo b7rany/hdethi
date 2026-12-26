@@ -11,13 +11,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const appVersion = '1.2.1';
-const appBuildNumber = '5';
+const appVersion = '1.2.2';
+const appBuildNumber = '6';
 const releasePageUrl = 'https://github.com/b7rany/hdethi/releases/latest';
 const releaseApkUrl = 'https://github.com/b7rany/hdethi/releases/latest/download/app-release.apk';
 const releaseNotes = <String>[
-  'إضافة صفحة حول التطبيق وحقوق الإعداد والتصميم.',
-  'إظهار رقم الإصدار ورقم البناء داخل الإعدادات.',
+  'نقل بيانات الإعداد والبرمجة ورقم الإصدار إلى نهاية صفحة الإعدادات.',
   'إضافة صفحة «أهم التحديثات» التي تظهر تلقائيًا عند تثبيت إصدار جديد.',
   'إضافة رابط مباشر لصفحة الإصدار الجديد وتنزيل التطبيق.',
 ];
@@ -228,7 +227,6 @@ class _HomePageState extends State<HomePage>{
     FutureBuilder<SharedPreferences>(future:SharedPreferences.getInstance(),builder:(context,s){final id=s.data?.getString('last_hadith_id');final bid=s.data?.getString('last_book_id');if(id==null||bid==null)return const SizedBox.shrink();final book=books.firstWhere((x)=>x.id==bid,orElse:()=>books.first);return Card(child:ListTile(leading:const Icon(Icons.history,color:Color(0xFFD8B66F)),title:const Text('متابعة القراءة'),subtitle:Text('${book.name} • الحديث رقم $id'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BookPage(book:book,initialHadithId:id)))));}),
     Card(child:ListTile(leading:const Icon(Icons.bookmark_outline,color:Color(0xFFD8B66F)),title:const Text('الأحاديث المفضلة'),subtitle:const Text('ارجع إلى الأحاديث التي حفظتها'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const FavoritesPage())))),
     Card(child:ListTile(leading:const Icon(Icons.history,color:Color(0xFFD8B66F)),title:const Text('سجل القراءة'),subtitle:const Text('الأحاديث التي فتحتها مؤخرًا'),trailing:const Icon(Icons.chevron_left),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ReadingHistoryPage())))),
-    const Center(child:Text('إعداد وبرمجة طارق البحراني',style:TextStyle(color:Color(0xFF82988C),fontSize:12))),
    ]));
  }
 }
@@ -460,6 +458,11 @@ class SettingsPage extends StatelessWidget {
   ValueListenableBuilder<double>(valueListenable:readingFontSize,builder:(context,size,_)=>Column(children:[Slider(min:16,max:32,divisions:8,value:size,onChanged:saveFont),Text('معاينة حجم الخط',style:TextStyle(fontSize:size))])),
   const Divider(),const ListTile(leading:Icon(Icons.offline_pin),title:Text('العمل دون إنترنت'),subtitle:Text('النسخة العادية للكتب السبعة عشر مدمجة. ويمكن تنزيل النسخة الموسعة بالتشكيل للكتب التي يتوفر لها مصدر موثوق.')),
   const ListTile(leading:Icon(Icons.info_outline),title:Text('مصدر البيانات'),subtitle:Text('Jaguar16/Open-Hadith-Data v1.1.0 — النص العربي والبيانات المهيكلة.')),
+  const Divider(),
+  const SizedBox(height:8),
+  const Center(child:Text('إعداد وبرمجة: طارق البحراني',style:TextStyle(color:Color(0xFF82988C),fontSize:13,fontWeight:FontWeight.w600))),
+  const SizedBox(height:5),
+  Center(child:Text('الإصدار $appVersion • رقم البناء $appBuildNumber',style:TextStyle(color:Theme.of(context).colorScheme.secondary,fontSize:12))),
  ]));
 }
 
@@ -488,8 +491,6 @@ class WhatsNewPage extends StatelessWidget {
    const SizedBox(height:18),
    FilledButton.icon(onPressed:()=>openLink(context,releaseApkUrl),icon:const Icon(Icons.download),label:const Text('تنزيل أحدث إصدار')),
    OutlinedButton.icon(onPressed:()=>openLink(context,releasePageUrl),icon:const Icon(Icons.open_in_new),label:const Text('صفحة الإصدار والتفاصيل')),
-   const SizedBox(height:12),
-   const Center(child:Text('إعداد وتصميم: طارق البحراني',style:TextStyle(color:Color(0xFF82988C),fontSize:12))),
   ]),
  );
 }
