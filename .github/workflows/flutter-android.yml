@@ -71,12 +71,12 @@ jobs:
           tree.write(manifest, encoding="utf-8", xml_declaration=True)
           PY
       - name: Configure Android release signing
-        if: \$\{\{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' \}\}
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
         env:
-          ANDROID_KEYSTORE_BASE64: \$\{\{ secrets.ANDROID_KEYSTORE_BASE64 \}\}
-          ANDROID_KEYSTORE_PASSWORD: \$\{\{ secrets.ANDROID_KEYSTORE_PASSWORD \}\}
-          ANDROID_KEY_ALIAS: \$\{\{ secrets.ANDROID_KEY_ALIAS \}\}
-          ANDROID_KEY_PASSWORD: \$\{\{ secrets.ANDROID_KEY_PASSWORD \}\}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
@@ -92,8 +92,8 @@ jobs:
           source = gradle.read_text()
           if 'signingConfig = signingConfigs.getByName("debug")' not in source:
               raise SystemExit("Could not find Flutter's default debug signing configuration; refusing an unverified release signing setup.")
-          source = "import java.util.Properties\\nimport java.io.FileInputStream\\n\\n" + source
-          marker = "android {\\n"
+          source = "import java.util.Properties\nimport java.io.FileInputStream\n\n" + source
+          marker = "android {\n"
           if marker not in source:
               raise SystemExit("Android Gradle block not found")
           properties = '''val keystoreProperties = Properties()
