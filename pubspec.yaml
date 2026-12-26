@@ -1,7 +1,7 @@
 name: hadithi
 description: تطبيق حديثي لقراءة كتب السنة النبوية والبحث فيها دون إنترنت.
 publish_to: "none"
-version: 1.2.0+3
+version: 1.2.0+4
 environment:
   sdk: ">=3.3.0 <4.0.0"
 dependencies:
