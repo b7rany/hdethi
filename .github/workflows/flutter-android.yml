@@ -34,7 +34,8 @@ jobs:
           channel: stable
           cache: true
       - name: Generate Android platform files
-        run: flutter create --platforms=android --org com.b7rany --project-name hadithi .
+        run: |
+          flutter create --platforms=android --org com.b7rany --project-name hadithi .
           grep -R -q 'com.b7rany.hadithi' android/app
       - name: Generate Android launcher icons and network permission
         run: |
