@@ -34,7 +34,8 @@ jobs:
           channel: stable
           cache: true
       - name: Generate Android platform files
-        run: flutter create --platforms=android --project-name hadithi .
+        run: flutter create --platforms=android --org com.b7rany --project-name hadithi .
+          grep -R -q 'com.b7rany.hadithi' android/app
       - name: Generate Android launcher icons and network permission
         run: |
           python -m pip install --quiet Pillow
@@ -79,6 +80,22 @@ jobs:
               embedding.set(android+"value", "2")
           tree.write(manifest, encoding="utf-8", xml_declaration=True)
           PY
+      - name: Validate official Android signing key
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "Missing GitHub Actions secret: $name"; exit 1; fi
+          done
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/hadithi-release.jks
+          keytool -list -keystore /tmp/hadithi-release.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "Official signing keystore and alias verified."
+
       - name: Configure Android release signing
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         run: |
