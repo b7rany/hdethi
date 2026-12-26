@@ -9,6 +9,19 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+const appVersion = '1.2.1';
+const appBuildNumber = '5';
+const releasePageUrl = 'https://github.com/b7rany/hdethi/releases/latest';
+const releaseApkUrl = 'https://github.com/b7rany/hdethi/releases/latest/download/app-release.apk';
+const releaseNotes = <String>[
+  'إضافة صفحة حول التطبيق وحقوق الإعداد والتصميم.',
+  'إظهار رقم الإصدار ورقم البناء داخل الإعدادات.',
+  'إضافة صفحة «أهم التحديثات» التي تظهر تلقائيًا عند تثبيت إصدار جديد.',
+  'إضافة رابط مباشر لصفحة الإصدار الجديد وتنزيل التطبيق.',
+];
+
 
 void main() => runApp(const HadithiApp());
 
@@ -164,7 +177,19 @@ class HadithiApp extends StatefulWidget {
  @override State<HadithiApp> createState()=>_HadithiAppState();
 }
 class _HadithiAppState extends State<HadithiApp>{
- @override void initState(){super.initState();SharedPreferences.getInstance().then((p){appThemeMode.value=p.getBool('dark_mode')==false?ThemeMode.light:ThemeMode.dark;readingFontSize.value=p.getDouble('reading_font_size')??21;});}
+ @override void initState(){super.initState();SharedPreferences.getInstance().then((p){
+  appThemeMode.value=p.getBool('dark_mode')==false?ThemeMode.light:ThemeMode.dark;
+  readingFontSize.value=p.getDouble('reading_font_size')??21;
+  final shown=p.getString('last_seen_release_version');
+  if(shown!=appVersion){
+   WidgetsBinding.instance.addPostFrameCallback((_) async {
+    if(!mounted)return;
+    await p.setString('last_seen_release_version',appVersion);
+    if(!mounted)return;
+    Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const WhatsNewPage()));
+   });
+  }
+ });}
  @override Widget build(BuildContext context)=>ValueListenableBuilder<ThemeMode>(valueListenable:appThemeMode,builder:(context,mode,_)=>MaterialApp(debugShowCheckedModeBanner:false,title:'حديثي',locale:const Locale('ar'),theme:buildHadithiTheme(Brightness.light),darkTheme:buildHadithiTheme(Brightness.dark),themeMode:mode,supportedLocales:const [Locale('ar'),Locale('en')],localizationsDelegates:GlobalMaterialLocalizations.delegates,builder:(context,child)=>Directionality(textDirection:Localizations.localeOf(context).languageCode=='ar'?TextDirection.rtl:TextDirection.ltr,child:child??const SizedBox.shrink()),home:const HomePage()));
 }
 
@@ -436,6 +461,37 @@ class SettingsPage extends StatelessWidget {
   const Divider(),const ListTile(leading:Icon(Icons.offline_pin),title:Text('العمل دون إنترنت'),subtitle:Text('النسخة العادية للكتب السبعة عشر مدمجة. ويمكن تنزيل النسخة الموسعة بالتشكيل للكتب التي يتوفر لها مصدر موثوق.')),
   const ListTile(leading:Icon(Icons.info_outline),title:Text('مصدر البيانات'),subtitle:Text('Jaguar16/Open-Hadith-Data v1.1.0 — النص العربي والبيانات المهيكلة.')),
  ]));
+}
+
+
+class WhatsNewPage extends StatelessWidget {
+ const WhatsNewPage({super.key});
+ Future<void> openLink(BuildContext context,String value) async {
+  if(!await launchUrl(Uri.parse(value),mode:LaunchMode.externalApplication) && context.mounted){
+   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تعذر فتح الرابط. تحقق من اتصال الإنترنت.')));
+  }
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+  appBar:AppBar(title:const Text('أهم التحديثات')),
+  body:ListView(padding:const EdgeInsets.all(20),children:[
+   Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Icon(Icons.system_update_alt,size:38,color:Color(0xFFD8B66F)),
+    const SizedBox(height:10),
+    const Text('حديثي — تحديث جديد',style:TextStyle(fontSize:21,fontWeight:FontWeight.bold)),
+    const SizedBox(height:6),
+    Text('الإصدار $appVersion • رقم البناء $appBuildNumber',style:Theme.of(context).textTheme.bodyMedium),
+   ]))),
+   const SizedBox(height:18),
+   const Text('ما الجديد؟',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+   const SizedBox(height:10),
+   for(final note in releaseNotes)ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.check_circle_outline,color:Color(0xFFD8B66F)),title:Text(note)),
+   const SizedBox(height:18),
+   FilledButton.icon(onPressed:()=>openLink(context,releaseApkUrl),icon:const Icon(Icons.download),label:const Text('تنزيل أحدث إصدار')),
+   OutlinedButton.icon(onPressed:()=>openLink(context,releasePageUrl),icon:const Icon(Icons.open_in_new),label:const Text('صفحة الإصدار والتفاصيل')),
+   const SizedBox(height:12),
+   const Center(child:Text('إعداد وتصميم: طارق البحراني',style:TextStyle(color:Color(0xFF82988C),fontSize:12))),
+  ]),
+ );
 }
 
 class GlobalSearchPage extends StatefulWidget {
