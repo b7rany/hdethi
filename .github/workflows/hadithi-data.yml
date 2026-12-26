@@ -106,7 +106,7 @@ jobs:
         run: flutter build apk --release
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: hadithi-android-apk-data-v1
           path: build/app/outputs/flutter-apk/app-release.apk
